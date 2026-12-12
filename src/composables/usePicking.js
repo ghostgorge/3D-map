@@ -40,6 +40,7 @@ export function createPicker({ domElement, getCamera, onHover, onSelect }) {
   let inside = false
   let downAt = null
   let lastHoverKey = null
+  const objects = [] // 复用的候选数组，避免每次射线都分配
 
   /**
    * 画布矩形缓存。
@@ -64,17 +65,29 @@ export function createPicker({ domElement, getCamera, onHover, onSelect }) {
     screen.x = e.clientX
     screen.y = e.clientY
     inside = true
-    dirty = true
+    // 拖拽旋转/平移时不做悬停检测：一次射线要遍历约 1.8 万个建筑实例，
+    // 拖动中每帧都打一次纯属浪费，且提示框跟着乱跳。松手后下一次移动再恢复。
+    dirty = e.buttons === 0
+  }
+
+  /** 清掉悬停（离开画布、开始拖拽时） */
+  const clearHover = () => {
+    if (lastHoverKey === null) return
+    lastHoverKey = null
+    domElement.style.cursor = 'default'
+    // changed=true：必须让上层回写 hovered=null，否则高亮与提示框会残留
+    onHover?.(null, screen, true)
   }
 
   const onPointerLeave = () => {
     inside = false
-    lastHoverKey = null
-    onHover?.(null, screen)
+    dirty = false
+    clearHover()
   }
 
   const onPointerDown = (e) => {
     downAt = { x: e.clientX, y: e.clientY }
+    clearHover()
   }
 
   const onPointerUp = (e) => {
@@ -90,7 +103,8 @@ export function createPicker({ domElement, getCamera, onHover, onSelect }) {
     const camera = getCamera()
     if (!camera || registry.size === 0) return null
     raycaster.setFromCamera(ndc, camera)
-    const objects = [...registry.keys()].filter((o) => o.visible && o.parent)
+    objects.length = 0
+    for (const o of registry.keys()) if (o.visible && o.parent) objects.push(o)
     if (!objects.length) return null
     const hits = raycaster.intersectObjects(objects, true)
     for (const hit of hits) {

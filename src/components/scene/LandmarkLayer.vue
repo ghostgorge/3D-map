@@ -169,11 +169,13 @@ watchEffect(() => {
   }
 })
 
+// 每帧都要用，提前查好（entries 在 setup 阶段同步建完）
+const gy = entries.find((e) => e.lm.id === 'guangyue')
+
 const { onBeforeRender } = useLoop()
 onBeforeRender(({ elapsed }) => {
   bus.tick(elapsed)
   // 光岳楼宝顶缓慢自转，作为场景的“心跳”
-  const gy = entries.find((e) => e.lm.id === 'guangyue')
   if (gy) gy.group.rotation.y = Math.sin(elapsed * 0.08) * 0.06
 })
 

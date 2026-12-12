@@ -9,7 +9,7 @@ import { useLoop } from '@tresjs/core'
 import * as THREE from 'three'
 
 import { ROADS, mulberry32 } from '@/data/city.js'
-import { polylineLength, samplePolyline } from '@/three/geo.js'
+import { createPolylineSampler } from '@/three/geo.js'
 
 const COUNT = 1200
 const root = new THREE.Group()
@@ -18,7 +18,8 @@ const rand = mulberry32(77321)
 
 // 只在主干道 / 二环 / 次干道上跑车
 const lanes = ROADS.filter((r) => r.cls !== 'gate')
-const laneLen = lanes.map((r) => polylineLength(r.pts))
+const samplers = lanes.map((r) => createPolylineSampler(r.pts))
+const laneLen = samplers.map((s) => s.length)
 const totalLen = laneLen.reduce((a, b) => a + b, 0)
 
 /* 车流光点：细长方块，AdditiveBlending 制造拖尾感 */
@@ -73,7 +74,13 @@ for (let i = 0; i < COUNT; i++) {
 }
 mesh.instanceColor.needsUpdate = true
 
-const dummy = new THREE.Object3D()
+/*
+ * 直接写实例矩阵：车辆只绕 Y 轴旋转、无缩放，
+ * 省掉 Object3D.updateMatrix() 里的 Euler → Quaternion → compose 开销。
+ * 列主序：[ c 0 -s 0 | 0 1 0 0 | s 0 c 0 | x y z 1 ]
+ */
+const matArr = mesh.instanceMatrix.array
+const p = { x: 0, z: 0, dirX: 1, dirZ: 0 }
 
 const { onBeforeRender } = useLoop()
 onBeforeRender(({ delta }) => {
@@ -84,16 +91,32 @@ onBeforeRender(({ delta }) => {
     if (car.t > 1) car.t -= 1
     if (car.t < 0) car.t += 1
 
-    const lane = lanes[car.lane]
-    const p = samplePolyline(lane.pts, car.t)
+    samplers[car.lane].sample(car.t, p)
     // 车道横向偏移（右侧行驶）
     const nx = -p.dirZ * car.offset
     const nz = p.dirX * car.offset
 
-    dummy.position.set(p.x + nx, 0.2, p.z + nz)
-    dummy.rotation.set(0, Math.atan2(p.dirX * car.dir, p.dirZ * car.dir), 0)
-    dummy.updateMatrix()
-    mesh.setMatrixAt(i, dummy.matrix)
+    // 朝向 = atan2(dirX·dir, dirZ·dir)，sin/cos 直接取单位方向向量
+    const s = p.dirX * car.dir
+    let c = p.dirZ * car.dir
+    if (s === 0 && c === 0) c = 1 // 零长度段兜底，避免退化成 0 缩放矩阵
+    const o = i * 16
+    matArr[o] = c
+    matArr[o + 1] = 0
+    matArr[o + 2] = -s
+    matArr[o + 3] = 0
+    matArr[o + 4] = 0
+    matArr[o + 5] = 1
+    matArr[o + 6] = 0
+    matArr[o + 7] = 0
+    matArr[o + 8] = s
+    matArr[o + 9] = 0
+    matArr[o + 10] = c
+    matArr[o + 11] = 0
+    matArr[o + 12] = p.x + nx
+    matArr[o + 13] = 0.2
+    matArr[o + 14] = p.z + nz
+    matArr[o + 15] = 1
   }
   mesh.instanceMatrix.needsUpdate = true
 })

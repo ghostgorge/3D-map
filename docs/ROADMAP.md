@@ -1,0 +1,79 @@
+# 项目现状与更新计划
+
+> 生成日期：2026-12-12 · 基于提交 `da7b7ef` 的代码审阅
+
+## 一、项目里有什么
+
+| 模块 | 位置 | 规模 | 说明 |
+| --- | --- | --- | --- |
+| 入口 / 外壳 | `App.vue` `main.js` | ~150 行 | TresCanvas + HUD 四周面板 + 加载屏 |
+| 场景图层 | `components/scene/*` | 21 个组件 · ~2900 行 | 地面、GIS、水系、古城、路网、建筑、车流、地标、安防、能源、环境、网络、地下管线、能耗热力、人口、OD 潮汐、星空、后期 |
+| HUD | `components/ui/*` | 10 个组件 · ~1100 行 | 顶栏指标、左侧图层开关、右侧统计、底栏层级导航、详情卡、悬浮提示、场景标签、诊断/调参面板 |
+| 状态 | `composables/useCityStore.js` | 190 行 | 全局 reactive 单例：L1/L2/L3 层级、图层开关、选中/悬停、模拟实时数据 |
+| 交互 | `usePicking.js` `useLabels.js` | ~220 行 | 自建射线拾取（支持 InstancedMesh）、三维锚点 → DOM 标签投影 |
+| 渲染稳定性 | `three/renderGuard.js` `useViewportGuard.js` `useDiagnostics.js` `EffectsLayer.vue` | ~950 行 | 七轮「黑闪」排查的成果：尺寸守卫、composer 同步、黑帧取证、A/B 测试 |
+| 材质 / 几何 | `three/shaders.js` `three/geo.js` | ~1100 行 | 建筑/水面/地面/流光/光墙/雷达/光柱 Shader，程序化地标模型 |
+| 数据 | `data/city.js` `data/geometry.js` | ~1500 行 | 片区、地标、路网、OSM 导出的湖岸/河道；建筑、监控、管线、人口网格的确定性生成器 |
+| GIS | `gis/*` | ~560 行 | 高德 JSAPI 加载、区界/街道/POI 查询、等距圆柱投影、泰森多边形近似街道范围 |
+
+技术栈：Vue 3.5 · Three r185 · TresJS 5.8 · postprocessing 6.39 · Vite 7。纯前端，无后端、无测试、无 CI。
+
+实测：建筑 17,765 栋（生成 ~83ms），生产构建 JS 总计 ~1.23MB（gzip ~386KB）。
+
+## 二、本次已完成的优化
+
+| # | 改动 | 文件 | 效果 |
+| --- | --- | --- | --- |
+| 1 | 车流采样改为「预计算累计弧长 + 二分查找 + 零分配」 | `three/geo.js` `TrafficLayer.vue` | 采样耗时降至约 1/8（72k 次：32.7ms → 4.2ms），每秒少分配约 7 万个临时对象；与旧实现误差 < 1e-13 |
+| 2 | 车辆实例矩阵直接写数组，跳过 `Object3D.updateMatrix()` | `TrafficLayer.vue` | 每帧省 1200 次 Euler→Quaternion→compose + `atan2` |
+| 3 | **Bug**：鼠标从建筑移到 HUD 面板时悬停高亮/提示框残留 | `usePicking.js` | `pointerleave` 未传 `changed=true`，`hovered` 永不清空；已修复并实测 |
+| 4 | 拖拽相机时跳过悬停射线检测 | `usePicking.js` | 拖动中不再每帧遍历 1.8 万建筑实例 |
+| 5 | 射线候选数组复用；光岳楼查找提到循环外 | `usePicking.js` `LandmarkLayer.vue` | 去掉逐帧分配/查找 |
+| 6 | 构建拆分 vendor chunk（three / postprocessing / vendor / 业务） | `vite.config.js` | 业务代码更新后 ~1MB 依赖仍可命中浏览器缓存 |
+| 7 | 补齐 `.gitignore` 与 `.env.example` | 根目录 | README 引用了这两个文件但仓库里不存在；之前 `node_modules`/`.env` 有被误提交的风险 |
+| 8 | 注释里建筑数「约 4 万」更正为实测 1.8 万 | `BuildingLayer.vue` | — |
+
+## 三、发现但未改动的问题
+
+- **`package-lock.json` 锁定在 `registry.npmmirror.com`**：海外 / CI 环境 `npm ci` 会失败。
+  可加 `.npmrc` 由各环境自行决定镜像，或重新以官方源生成 lock。（未改，以免影响国内使用）
+- **高德安全密钥前端明文下发**：README 已提示，生产需切代理模式。
+- **加载进度条是假的**：`App.vue` 用定时器递增，与真实加载无关。
+- **所有「实时」数据均为前端随机游走**：`useCityStore.startFeed()`。
+- **建筑悬停高亮复用 `uSelected`**：已选中楼栋时无法再显示悬停高亮。
+- **图层 `v-if` 切换会整组销毁重建** 几何与材质；频繁开关时有可感知卡顿。
+- **无移动端适配**：侧栏宽度写死（296–366px）。
+
+## 四、下一步更新计划
+
+### 阶段 1 · 工程化底座（约 1 周，优先）
+
+1. ESLint + Prettier（`eslint-plugin-vue`），统一现有风格
+2. Vitest 单元测试：`projection.js`（往返误差）、`voronoi.js`、`createPolylineSampler`、`generateBuildings`（确定性/数量快照）、`useCityStore` 层级导航
+3. GitHub Actions：install → lint → test → build；解决 lock 文件镜像源问题
+4. 视觉回归：Playwright + SwiftShader 截图对比（本次已验证可在 CI 容器内渲染）
+
+### 阶段 2 · 性能（约 1 周）
+
+1. 建筑拾取加速：按片区先做 AABB 粗筛，或引入 `three-mesh-bvh`，悬停射线从 O(N) 降到 O(log N)
+2. `generateBuildings` 等生成器挪进 Web Worker，主线程只接收 TypedArray
+3. 图层改为 `visible` 切换 + 首次懒创建，避免反复销毁重建；资源统一由 `ClockBus` 风格的 registry 回收
+4. 车流动画搬进顶点着色器（实例属性存 lane/t/speed，GPU 计算位置），CPU 每帧零开销
+5. 自适应画质：根据 FPS 动态调 `pixelRatio`、关 SMAA、降车流数量
+6. 高德 JSAPI 按需动态 `import()`，未配 Key 时不加载
+
+### 阶段 3 · 数据接入（约 2 周）
+
+1. 抽象数据源层：`DataSource` 接口（mock / REST / WebSocket），`startFeed` 改为可插拔
+2. 真实加载进度：按 GIS 请求、几何生成、着色器编译阶段上报
+3. 高德代理服务（Node/Nginx 反代），前端不再持有安全密钥
+4. 建筑数据可选接入 OSM building footprints，替换程序化生成
+
+### 阶段 4 · 功能（按需）
+
+1. 独立悬停高亮通道（`uHovered`），与选中描金并存
+2. URL 状态同步（层级、片区、图层），支持分享视角链接
+3. 时间轴回放：日/夜、交通潮汐、能耗 24h 曲线联动
+4. 告警事件联动：事件流点击 → 相机飞到位置 + 闪烁定位
+5. 响应式 HUD：窄屏折叠侧栏，触控手势
+6. 逐步迁移 TypeScript（先从 `composables/`、`gis/` 开始）

@@ -202,6 +202,55 @@ export function polylineLength(pts) {
   return s
 }
 
+/**
+ * 预计算累计弧长的折线采样器（逐帧热路径用）。
+ *
+ * samplePolyline 每次调用都要重算整条折线长度（两趟 hypot）并分配新对象；
+ * 车流层 1200 辆车 × 60fps 每秒就是 7 万次全量遍历 + 7 万个临时对象。
+ * 这里一次性算好累计长度，采样时二分查找段号，并写入调用方提供的 out，零分配。
+ */
+export function createPolylineSampler(pts) {
+  const n = pts.length
+  const cum = new Float64Array(n)
+  for (let i = 1; i < n; i++) {
+    cum[i] = cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
+  }
+  const length = cum[n - 1] || 0
+
+  function sample(t, out) {
+    if (n < 2 || length === 0) {
+      const p = pts[n - 1] ?? [0, 0]
+      out.x = p[0]
+      out.z = p[1]
+      out.dirX = 1
+      out.dirZ = 0
+      return out
+    }
+    const target = (((t % 1) + 1) % 1) * length
+    // 找到第一个 cum[i] >= target 的 i（i ∈ [1, n-1]）
+    let lo = 1
+    let hi = n - 1
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (cum[mid] < target) lo = mid + 1
+      else hi = mid
+    }
+    const a = pts[lo - 1]
+    const b = pts[lo]
+    const seg = cum[lo] - cum[lo - 1]
+    const dx = b[0] - a[0]
+    const dz = b[1] - a[1]
+    const f = seg === 0 ? 0 : (target - cum[lo - 1]) / seg
+    out.x = a[0] + dx * f
+    out.z = a[1] + dz * f
+    out.dirX = dx / (seg || 1)
+    out.dirZ = dz / (seg || 1)
+    return out
+  }
+
+  return { length, sample }
+}
+
 /** 按弧长取折线上一点（t: 0-1），返回 { x, z, dirX, dirZ } */
 export function samplePolyline(pts, t) {
   const total = polylineLength(pts)
