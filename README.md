@@ -28,6 +28,19 @@ npm run dev
 > **没有配置 Key 也能跑。** GIS 图层会显示「未配置 Key · 用内置布局」，
 > 其余 13 个图层与全部交互完全正常。
 
+### 开发命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm run lint` / `lint:fix` | ESLint（零警告） |
+| `npm run format` / `format:check` | Prettier |
+| `npm test` / `test:watch` | Vitest 单元测试（`tests/`） |
+| `npm run check` | lint + 格式 + 测试 + 构建，提交前跑一遍 |
+| `npm run smoke` | 构建产物的浏览器冒烟测试（需 playwright，见 `scripts/smoke.mjs`） |
+
+CI（`.github/workflows/ci.yml`）在每次 push / PR 时跑以上全部。
+国内用户照常在本机 npm 配置镜像即可：lock 文件里写的是官方源地址，npm 会自动替换为你配置的 registry。
+
 ---
 
 ## ⚠️ 关于高德凭据的安全提醒

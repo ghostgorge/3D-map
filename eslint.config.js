@@ -22,7 +22,7 @@ export default [
     },
   },
   {
-    files: ['*.config.js', 'tests/**'],
+    files: ['*.config.js', 'tests/**', 'scripts/**'],
     languageOptions: { globals: { ...globals.node } },
   },
   // 格式交给 Prettier，关闭所有与之冲突的风格规则

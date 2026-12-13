@@ -35,8 +35,7 @@
 
 ## 三、发现但未改动的问题
 
-- **`package-lock.json` 锁定在 `registry.npmmirror.com`**：海外 / CI 环境 `npm ci` 会失败。
-  可加 `.npmrc` 由各环境自行决定镜像，或重新以官方源生成 lock。（未改，以免影响国内使用）
+- ~~`package-lock.json` 锁定在 `registry.npmmirror.com`~~ —— 已改为官方源地址（见阶段 1）
 - **高德安全密钥前端明文下发**：README 已提示，生产需切代理模式。
 - **加载进度条是假的**：`App.vue` 用定时器递增，与真实加载无关。
 - **所有「实时」数据均为前端随机游走**：`useCityStore.startFeed()`。
@@ -46,12 +45,17 @@
 
 ## 四、下一步更新计划
 
-### 阶段 1 · 工程化底座（约 1 周，优先）
+### 阶段 1 · 工程化底座 ✅ 已完成
 
-1. ESLint + Prettier（`eslint-plugin-vue`），统一现有风格
-2. Vitest 单元测试：`projection.js`（往返误差）、`voronoi.js`、`createPolylineSampler`、`generateBuildings`（确定性/数量快照）、`useCityStore` 层级导航
-3. GitHub Actions：install → lint → test → build；解决 lock 文件镜像源问题
-4. 视觉回归：Playwright + SwiftShader 截图对比（本次已验证可在 CI 容器内渲染）
+| 项 | 结果 |
+| --- | --- |
+| 换行符 | 10 个文件是 CRLF、其余 LF（`geo.js` 混用），统一为 LF 并用 `.gitattributes` 固定 |
+| lock 文件 | `resolved` 改指 `registry.npmjs.org`。npm 默认 `replace-registry-host=npmjs` 会把它替换成用户自己配置的镜像，国内外都能装；integrity 哈希两边一致 |
+| Prettier | 配置贴合原有风格，一次性格式化（`.git-blame-ignore-revs` 已登记）；`geometry.js` 与 Markdown 排除 |
+| ESLint | flat config + `eslint-plugin-vue`，零警告；顺手清掉 6 处未用导入与死函数 `buildCameraPole` |
+| 单元测试 | Vitest 40 例：投影 / 泰森分区 / 折线采样 / 城市数据不变量 / 层级导航；已用故意注入的 bug 验证测试会失败 |
+| 冒烟测试 | `scripts/smoke.mjs`：真实 Chromium + SwiftShader，复用页面自带的 `?diag=1` 黑帧探针，检查报错、画布尺寸、composer 同步、黑帧率 |
+| CI | GitHub Actions：`npm ci` → lint → format → test → build → smoke |
 
 ### 阶段 2 · 性能（约 1 周）
 
