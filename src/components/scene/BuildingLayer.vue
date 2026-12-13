@@ -17,6 +17,7 @@ import { DISTRICTS, DISTRICT_MAP, generateBuildings } from '@/data/city.js'
 import { createBuildingMaterial, ClockBus } from '@/three/shaders.js'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { registerPickable } from '@/composables/usePicking.js'
+import { accelerateInstancedRaycast } from '@/three/instancedRaycast.js'
 import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const { state } = useCityStore()
@@ -99,6 +100,8 @@ for (const d of DISTRICTS) {
 
   mesh.instanceMatrix.needsUpdate = true
   mesh.userData.districtId = d.id
+  // 悬停检测每次都要扫全部楼栋；预计算包围球后约快 15 倍（结果与原生一致，见 tests/）
+  accelerateInstancedRaycast(mesh)
   root.add(mesh)
   meshes.push({ id: d.id, mesh, mat, items })
 }
