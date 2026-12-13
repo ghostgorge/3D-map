@@ -37,8 +37,12 @@ npm run dev
 | `npm test` / `test:watch` | Vitest 单元测试（`tests/`） |
 | `npm run check` | lint + 格式 + 测试 + 构建，提交前跑一遍 |
 | `npm run smoke` | 构建产物的浏览器冒烟测试（需 playwright，见 `scripts/smoke.mjs`） |
+| `npm run api:mock` | 本地模拟后端，用于联调实时数据接口（见 [`docs/DATA_API.md`](docs/DATA_API.md)） |
 
 CI（`.github/workflows/ci.yml`）在每次 push / PR 时跑以上全部。
+
+**实时数据**：默认是前端模拟数据，顶栏右侧徽标会标明「模拟数据」。
+接入真实后端只需在 `.env` 里设 `VITE_DATA_SOURCE=http` 或 `ws`，协议见 [`docs/DATA_API.md`](docs/DATA_API.md)。
 国内用户照常在本机 npm 配置镜像即可：lock 文件里写的是官方源地址，npm 会自动替换为你配置的 registry。
 
 ---

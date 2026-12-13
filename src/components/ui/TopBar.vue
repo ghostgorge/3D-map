@@ -16,6 +16,19 @@ const date = computed(() => {
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${week}`
 })
 
+/** 数据状态：如实标明是模拟、实时还是断开，避免把演示数据当成实时数据 */
+const FEED_LABEL = {
+  mock: { text: '模拟数据', cls: 'mock', tip: '演示用随机数据，未接入真实数据源' },
+  connecting: { text: '连接中', cls: 'warn', tip: '正在连接数据源' },
+  live: { text: '实时', cls: 'live', tip: '已接入实时数据源' },
+  offline: { text: '数据断开', cls: 'bad', tip: '数据源不可用，显示的是最后一次收到的值' },
+}
+const feed = computed(() => {
+  const f = FEED_LABEL[state.feed.state] ?? FEED_LABEL.offline
+  const tip = state.feed.error ? `${f.tip}（${state.feed.error}）` : f.tip
+  return { ...f, tip: `${tip} · 来源：${state.feed.source}` }
+})
+
 const metrics = computed(() => {
   const l = state.live
   return [
@@ -56,6 +69,7 @@ const metrics = computed(() => {
     </div>
 
     <div class="top-right">
+      <div class="feed-badge" :class="feed.cls" :title="feed.tip"><i />{{ feed.text }}</div>
       <div class="clock">
         <div class="t">{{ time }}</div>
         <div class="d">{{ date }}</div>

@@ -92,3 +92,23 @@ describe('片区压暗', () => {
     expect(store.districtDim(DISTRICTS[1].id)).toBeLessThan(1)
   })
 })
+
+describe('数据接入', () => {
+  it('数据源推送经校验后写入 store；事件新的在前、最多 6 条', () => {
+    let h
+    store.startFeed({ kind: 'test', connect: (handlers) => ((h = handlers), () => {}) })
+    expect(state.feed.source).toBe('test')
+
+    h.onStatus({ state: 'live', at: 123 })
+    h.onMetrics({ aqi: 88, vehicles: 'bad', unknown: 1 })
+    for (let i = 0; i < 8; i++) h.onEvent({ id: i, text: `e${i}` })
+    h.onEvent({ lv: 'bad' }) // 无文本，丢弃
+
+    expect(state.feed.state).toBe('live')
+    expect(state.live.aqi).toBe(88)
+    expect(typeof state.live.vehicles).toBe('number')
+    expect(state.live).not.toHaveProperty('unknown')
+    expect(state.events.map((e) => e.text)).toEqual(['e7', 'e6', 'e5', 'e4', 'e3', 'e2'])
+    store.stopFeed()
+  })
+})

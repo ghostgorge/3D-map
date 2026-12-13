@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { TresCanvas } from '@tresjs/core'
 import * as THREE from 'three'
 
@@ -16,6 +16,7 @@ import TunePanel from '@/components/ui/TunePanel.vue'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { useViewportGuard } from '@/composables/useViewportGuard.js'
 import { useDiagnostics } from '@/composables/useDiagnostics.js'
+import { bootDone, bootProgress, bootStage, bootTimings, markBoot } from '@/composables/useBoot.js'
 
 const { state, startFeed, stopFeed } = useCityStore()
 
@@ -29,38 +30,33 @@ useDiagnostics(
   () => window.__composer?.instance,
 )
 
+/*
+ * 加载屏：进度来自真实阶段（见 useBoot.js）。
+ * 兜底：15 秒还没完成就先放行 —— 让 HUD 可用、诊断面板可见，
+ * 比一直挡着一张加载图更利于排查。
+ */
 const loaded = ref(false)
-const progress = ref(0)
-const stage = ref('初始化三维渲染管线')
+const progress = bootProgress
+const stage = bootStage
+let fallback = null
 
-const stages = [
-  '初始化三维渲染管线',
-  '加载东昌府区地理底座',
-  '构建东昌湖与运河水系',
-  '生成全区建筑白模与天际线',
-  '接入路网与交通流数据',
-  '汇聚安防 · 能源 · 环境图层',
-  '渲染完成',
-]
+watch(bootDone, (v) => {
+  if (v) setTimeout(() => (loaded.value = true), 300)
+})
 
-let timer = null
 onMounted(() => {
   document.querySelector('.boot-screen')?.remove()
   startFeed()
-  let i = 0
-  timer = setInterval(() => {
-    progress.value = Math.min(100, progress.value + 8 + Math.random() * 12)
-    i = Math.min(stages.length - 1, Math.floor((progress.value / 100) * stages.length))
-    stage.value = stages[i]
-    if (progress.value >= 100) {
-      clearInterval(timer)
-      setTimeout(() => (loaded.value = true), 380)
-    }
-  }, 190)
+  markBoot('app')
+  fallback = setTimeout(() => {
+    if (loaded.value) return
+    console.warn('[boot] 15s 内未完成启动，先行进入。已完成阶段：', bootTimings())
+    loaded.value = true
+  }, 15000)
 })
 
 onUnmounted(() => {
-  clearInterval(timer)
+  clearTimeout(fallback)
   stopFeed()
 })
 

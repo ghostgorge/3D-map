@@ -1,5 +1,8 @@
 import { computed, reactive, readonly } from 'vue'
 import { DISTRICTS, DISTRICT_MAP, LANDMARKS, LAYERS } from '@/data/city.js'
+import { createDataSource } from '@/data/sources/index.js'
+import { INITIAL_METRICS } from '@/data/sources/mock.js'
+import { sanitizeEvent, sanitizeMetrics } from '@/data/sources/schema.js'
 
 /**
  * 全局单例状态：层级导航 + 图层显隐 + 选中对象 + 实时指标。
@@ -22,17 +25,12 @@ const state = reactive({
   nightMode: true,
   clock: 0,
   fps: 60,
-  // 顶部实时指标（模拟数据流）
-  live: {
-    population: 128.4,
-    vehicles: 21860,
-    congestion: 1.42,
-    aqi: 56,
-    alarms: 7,
-    online: 98.6,
-    energy: 4.72,
-    visitors: 3.81,
-  },
+  // 实时指标：由数据源（模拟 / HTTP / WebSocket）推送，字段见 data/sources/schema.js
+  live: { ...INITIAL_METRICS },
+  // 城市运行事件流，新的在前，最多 MAX_EVENTS 条
+  events: [],
+  // 数据链路状态：mock 模拟 · connecting 连接中 · live 实时 · offline 断开
+  feed: { source: 'mock', state: 'mock', at: 0, error: '' },
 })
 
 function defaultOn(id) {
@@ -142,26 +140,38 @@ function districtDim(id) {
   return state.activeDistrict === id ? 1 : 0.22
 }
 
-/* ---------------- 模拟数据流 ---------------- */
-let timer = null
-function startFeed() {
-  if (timer) return
-  const rand = () => Math.random() - 0.5
-  timer = setInterval(() => {
-    const l = state.live
-    l.vehicles = Math.round(Math.max(8000, l.vehicles + rand() * 420))
-    l.congestion = +Math.max(1, Math.min(3.2, l.congestion + rand() * 0.09)).toFixed(2)
-    l.aqi = Math.round(Math.max(20, Math.min(140, l.aqi + rand() * 4)))
-    l.alarms = Math.max(0, Math.round(l.alarms + rand() * 1.2))
-    l.online = +Math.max(93, Math.min(99.9, l.online + rand() * 0.25)).toFixed(1)
-    l.energy = +Math.max(2, l.energy + rand() * 0.12).toFixed(2)
-    l.visitors = +Math.max(0.5, l.visitors + rand() * 0.08).toFixed(2)
-    l.population = +(l.population + rand() * 0.03).toFixed(2)
-  }, 1600)
+/* ---------------- 实时数据接入 ---------------- */
+const MAX_EVENTS = 6
+let disconnect = null
+
+/**
+ * 连接数据源。默认按环境变量选择（见 data/sources/index.js），测试可传入自定义源。
+ * 所有进入 store 的数据都先经过 schema 校验。
+ */
+function startFeed(source = createDataSource()) {
+  if (disconnect) return
+  state.feed.source = source.kind
+  disconnect = source.connect({
+    onMetrics(m) {
+      Object.assign(state.live, sanitizeMetrics(m))
+    },
+    onEvent(e) {
+      const evt = sanitizeEvent(e)
+      if (!evt) return
+      state.events.unshift(evt)
+      if (state.events.length > MAX_EVENTS) state.events.length = MAX_EVENTS
+    },
+    onStatus({ state: s, at, error }) {
+      state.feed.state = s
+      if (at) state.feed.at = at
+      state.feed.error = error ?? ''
+    },
+  })
 }
+
 function stopFeed() {
-  clearInterval(timer)
-  timer = null
+  disconnect?.()
+  disconnect = null
 }
 
 export function useCityStore() {

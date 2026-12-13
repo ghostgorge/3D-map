@@ -5,7 +5,7 @@
  * 图层的显隐直接由 store.layers 驱动，实现“分模块、分层级”的显示控制。
  */
 import { onMounted } from 'vue'
-import { useTresContext } from '@tresjs/core'
+import { useLoop, useTresContext } from '@tresjs/core'
 import * as THREE from 'three'
 
 import EffectsLayer from './EffectsLayer.vue'
@@ -34,18 +34,46 @@ import EnergyHeatLayer from './EnergyHeatLayer.vue'
 
 import { useCityStore } from '@/composables/useCityStore.js'
 import { useGisCity } from '@/gis/useGisCity.js'
+import { markBoot } from '@/composables/useBoot.js'
 
 const { state } = useCityStore()
 const { initGis } = useGisCity()
 const ctx = useTresContext()
 
-onMounted(() => {
+// 本组件能挂载，说明 TresCanvas 已拿到有尺寸的画布并创建好渲染器
+markBoot('renderer')
+
+onMounted(async () => {
   const scene = ctx.scene.value
   // 远景压暗，强化“城市漂浮在暗夜里”的观感
   scene.fog = new THREE.FogExp2('#03080f', 0.0034)
 
+  // 子组件（各图层）的 setup 先于父组件 mounted 执行完，此时场景已同步构建完成
+  markBoot('scene')
+
   // 高德 GIS 异步接入；失败或未配置 Key 时自动回退，不阻塞渲染
   initGis()
+
+  // 预编译着色器：支持 KHR_parallel_shader_compile 的驱动会在后台并行编译，
+  // 避免第一帧卡在同步编译上。失败不影响运行（首帧时照常同步编译）。
+  try {
+    const renderer = ctx.renderer.instance
+    const camera = ctx.camera.activeCamera.value
+    // 没有该扩展时 compileAsync 也只是同步编译，白多一条警告，直接跳过
+    const parallel = renderer?.extensions?.has?.('KHR_parallel_shader_compile')
+    if (parallel && renderer.compileAsync && camera) await renderer.compileAsync(scene, camera)
+  } catch (err) {
+    console.warn('[boot] 着色器预编译失败，回退到首帧编译', err)
+  }
+  markBoot('shaders')
+})
+
+// 第二帧开始前，第一帧一定已经画完
+let frames = 0
+const { onBeforeRender } = useLoop()
+onBeforeRender(() => {
+  if (frames > 1) return
+  if (++frames === 2) markBoot('frame')
 })
 </script>
 

@@ -242,6 +242,47 @@ body {
   letter-spacing: 0.14em;
 }
 
+/* 数据状态徽标 */
+.feed-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 18px;
+  padding: 3px 9px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--txt-dim);
+  border: 1px solid var(--line-soft);
+  border-radius: 2px;
+  white-space: nowrap;
+  cursor: default;
+}
+.feed-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.feed-badge.live {
+  color: var(--green);
+  border-color: rgba(57, 240, 195, 0.35);
+}
+.feed-badge.live i {
+  animation: feed-pulse 1.6s ease-in-out infinite;
+}
+.feed-badge.warn {
+  color: var(--gold);
+}
+.feed-badge.bad {
+  color: var(--red);
+  border-color: rgba(255, 92, 122, 0.4);
+}
+@keyframes feed-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 /* ---------------- 通用面板 ---------------- */
 .panel {
   position: relative;
