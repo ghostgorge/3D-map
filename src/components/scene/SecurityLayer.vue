@@ -99,7 +99,9 @@ root.add(radar)
 
 /* ---------- 离线点位告警脉冲 ---------- */
 const offline = cams.filter((c) => !c.online).slice(0, 14)
-const alarmMat = bus.add(createPulseRingMaterial('#ff5c7a', { speed: 0.85, count: 2, opacity: 0.9 }))
+const alarmMat = bus.add(
+  createPulseRingMaterial('#ff5c7a', { speed: 0.85, count: 2, opacity: 0.9 }),
+)
 for (const c of offline) {
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), alarmMat)
   ring.rotation.x = -Math.PI / 2

@@ -34,8 +34,14 @@ let built = false
 const pickOffs = []
 
 const PALETTE = [
-  '#00e5ff', '#39f0c3', '#b48cff', '#ffd35c',
-  '#ff8a4c', '#4ea8ff', '#7dffb0', '#ff6bd6',
+  '#00e5ff',
+  '#39f0c3',
+  '#b48cff',
+  '#ffd35c',
+  '#ff8a4c',
+  '#4ea8ff',
+  '#7dffb0',
+  '#ff6bd6',
 ]
 
 function build() {

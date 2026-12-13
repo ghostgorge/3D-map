@@ -169,9 +169,7 @@ export function installRenderGuard(renderer, onResize) {
   const onEvent = (e) => heal(e?.type ?? 'manual')
 
   const ro =
-    typeof ResizeObserver !== 'undefined'
-      ? new ResizeObserver(() => heal('resize-observer'))
-      : null
+    typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => heal('resize-observer')) : null
   if (ro && canvas.parentElement) ro.observe(canvas.parentElement)
 
   window.addEventListener('resize', onEvent)

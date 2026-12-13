@@ -65,10 +65,7 @@ OD_FLOWS.forEach((f, i) => {
       opacity: 1,
     }),
   )
-  const flow = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, 96, 0.22 + t * 0.3, 8, false),
-    flowMat,
-  )
+  const flow = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, 0.22 + t * 0.3, 8, false), flowMat)
   flow.renderOrder = 20
   root.add(flow)
   flows.push({ mat: flowMat, vol: f.volume })
@@ -96,7 +93,10 @@ registerPickable(pickGroup, (hit) => {
     desc: `${f.label} 方向的通勤流，日均出行量约 ${f.volume} 万人次，早高峰 7:00-9:00 集中度最高。`,
     metrics: [
       { label: '日均流量', value: `${f.volume} 万人次` },
-      { label: '占比', value: `${((f.volume / OD_FLOWS.reduce((s, x) => s + x.volume, 0)) * 100).toFixed(1)}%` },
+      {
+        label: '占比',
+        value: `${((f.volume / OD_FLOWS.reduce((s, x) => s + x.volume, 0)) * 100).toFixed(1)}%`,
+      },
       { label: '主要方式', value: '小汽车 / 公交' },
       { label: '高峰时段', value: '07:00–09:00' },
     ],

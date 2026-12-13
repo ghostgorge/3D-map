@@ -18,7 +18,12 @@ const total = buildingTotal()
 const cityMetrics = computed(() => {
   const l = state.live
   return [
-    { label: '路网运行效率', value: +(100 - (l.congestion - 1) * 26).toFixed(1), unit: '%', max: 100 },
+    {
+      label: '路网运行效率',
+      value: +(100 - (l.congestion - 1) * 26).toFixed(1),
+      unit: '%',
+      max: 100,
+    },
     { label: '公共设施在线率', value: l.online, unit: '%', max: 100 },
     { label: '今日综合能耗', value: l.energy, unit: '万 kWh', max: 8 },
     { label: '景区实时客流', value: l.visitors, unit: '万人次', max: 6 },
@@ -133,7 +138,9 @@ onUnmounted(() => clearInterval(timer))
         <div v-for="m in bars" :key="m.label" class="metric">
           <div class="lab">
             <span>{{ m.label }}</span>
-            <b>{{ m.value }}<i v-if="m.unit">{{ m.unit }}</i></b>
+            <b
+              >{{ m.value }}<i v-if="m.unit">{{ m.unit }}</i></b
+            >
           </div>
           <div class="track">
             <i :style="{ width: Math.min(100, (m.value / m.max) * 100) + '%' }" />
@@ -151,7 +158,14 @@ onUnmounted(() => clearInterval(timer))
       <div class="donut-row">
         <div class="donut">
           <svg width="84" height="84" viewBox="0 0 84 84">
-            <circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="13" />
+            <circle
+              cx="42"
+              cy="42"
+              r="34"
+              fill="none"
+              stroke="rgba(255,255,255,.06)"
+              stroke-width="13"
+            />
             <circle
               v-for="s in donutSegs"
               :key="s.name"

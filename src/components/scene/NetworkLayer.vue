@@ -50,7 +50,9 @@ FLYLINES.forEach((f, i) => {
 
   // 两端落点光环
   for (const p of [f.from, f.to]) {
-    const ringMat = bus.add(createPulseRingMaterial('#00e5ff', { speed: 0.5, count: 2, opacity: 0.6 }))
+    const ringMat = bus.add(
+      createPulseRingMaterial('#00e5ff', { speed: 0.5, count: 2, opacity: 0.6 }),
+    )
     const ring = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), ringMat)
     ring.rotation.x = -Math.PI / 2
     ring.position.set(p[0], 0.2, p[1])

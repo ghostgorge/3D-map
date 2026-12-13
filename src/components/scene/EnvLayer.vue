@@ -16,7 +16,8 @@ const root = new THREE.Group()
 
 const aqiColor = (aqi) =>
   aqi <= 50 ? '#7dffb0' : aqi <= 100 ? '#ffd35c' : aqi <= 150 ? '#ff8a4c' : '#ff5c7a'
-const aqiLevel = (aqi) => (aqi <= 50 ? '优' : aqi <= 100 ? '良' : aqi <= 150 ? '轻度污染' : '中度污染')
+const aqiLevel = (aqi) =>
+  aqi <= 50 ? '优' : aqi <= 100 ? '良' : aqi <= 150 ? '轻度污染' : '中度污染'
 
 /* ---------- 微站 ---------- */
 ENV_STATIONS.forEach((s, i) => {

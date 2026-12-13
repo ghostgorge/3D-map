@@ -177,7 +177,6 @@ export function useDiagnostics(getCtx, getComposer) {
     diag.programs = r.info.programs?.length ?? 0
     diag.drawCalls = info.render.calls
     diag.triangles = info.render.triangles
-
   }
 
   /**
@@ -261,8 +260,7 @@ export function useDiagnostics(getCtx, getComposer) {
         diag.enabled = true
         const read = () => ({ f: diag.frames, b: diag.blackFrames, s: diag.blackStreaks })
         const wait = (s) => new Promise((r) => setTimeout(r, s * 1000))
-        const rate = (x, y) =>
-          (((y.b - x.b) / Math.max(1, (y.f - x.f) / 3)) * 100).toFixed(2) + '%'
+        const rate = (x, y) => (((y.b - x.b) / Math.max(1, (y.f - x.f) / 3)) * 100).toFixed(2) + '%'
 
         window.__composer.setPostFx(true)
         await wait(1)

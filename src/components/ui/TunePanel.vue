@@ -130,7 +130,10 @@ const FIELDS = [
   background: rgba(3, 12, 22, 0.94);
   border: 1px solid #00e5ff;
   box-shadow: 0 0 24px rgba(0, 160, 230, 0.3);
-  font: 11px/1.5 'HarmonyOS Sans SC', Consolas, monospace;
+  font:
+    11px/1.5 'HarmonyOS Sans SC',
+    Consolas,
+    monospace;
   color: #d8f3ff;
   pointer-events: auto;
 }

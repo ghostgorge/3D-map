@@ -198,7 +198,8 @@ export function arcCurve(from, to, lift = 0.28) {
 /** 折线总长 */
 export function polylineLength(pts) {
   let s = 0
-  for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
+  for (let i = 1; i < pts.length; i++)
+    s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
   return s
 }
 
@@ -358,7 +359,11 @@ export function buildGuangyueTower(scale = 1) {
   g.add(base)
 
   // 拱门（四面各开一个，正对东南西北大街）
-  const gate = new THREE.MeshStandardMaterial({ color: '#02060c', emissive: '#ffb454', emissiveIntensity: 0.9 })
+  const gate = new THREE.MeshStandardMaterial({
+    color: '#02060c',
+    emissive: '#ffb454',
+    emissiveIntensity: 0.9,
+  })
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2
     const arch = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.9, 0.3), gate)
@@ -461,7 +466,10 @@ export function buildGuildHall(scale = 1) {
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wood)
     body.position.set(x, h / 2, z)
     g.add(body)
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.001, Math.max(w, d) * 0.78, roofH, 4, 1), roof)
+    const r = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.001, Math.max(w, d) * 0.78, roofH, 4, 1),
+      roof,
+    )
     r.rotation.y = Math.PI / 4
     r.position.set(x, h + roofH / 2, z)
     g.add(r)
@@ -551,7 +559,12 @@ export function buildTowerLandmark(height, color, scale = 1) {
   // 裙楼
   const podium = new THREE.Mesh(
     new THREE.BoxGeometry(2.6, height * 0.22, 2.6),
-    new THREE.MeshStandardMaterial({ color: '#0a2338', emissive: c, emissiveIntensity: 0.35, metalness: 0.6 }),
+    new THREE.MeshStandardMaterial({
+      color: '#0a2338',
+      emissive: c,
+      emissiveIntensity: 0.35,
+      metalness: 0.6,
+    }),
   )
   podium.position.y = height * 0.11
   g.add(podium)
@@ -581,14 +594,22 @@ export function buildCameraPole(coneMat) {
   const g = new THREE.Group()
   const pole = new THREE.Mesh(
     new THREE.CylinderGeometry(0.03, 0.04, 1.0, 5),
-    new THREE.MeshStandardMaterial({ color: '#12384f', emissive: '#39f0c3', emissiveIntensity: 0.5 }),
+    new THREE.MeshStandardMaterial({
+      color: '#12384f',
+      emissive: '#39f0c3',
+      emissiveIntensity: 0.5,
+    }),
   )
   pole.position.y = 0.5
   g.add(pole)
 
   const head = new THREE.Mesh(
     new THREE.SphereGeometry(0.09, 8, 6),
-    new THREE.MeshStandardMaterial({ color: '#39f0c3', emissive: '#39f0c3', emissiveIntensity: 1.8 }),
+    new THREE.MeshStandardMaterial({
+      color: '#39f0c3',
+      emissive: '#39f0c3',
+      emissiveIntensity: 1.8,
+    }),
   )
   head.position.set(0.1, 1.0, 0)
   g.add(head)

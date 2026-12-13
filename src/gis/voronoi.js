@@ -56,7 +56,7 @@ export function rasterVoronoi(boundary, sites, step = 6) {
   }
 
   // 每个街道的近似面积（网格数 × 网格面积）
-  const cellKm2 = ((step * 50) ** 2) / 1e6
+  const cellKm2 = (step * 50) ** 2 / 1e6
   const areas = counts.map((c) => c * cellKm2)
 
   return { cells, step, areas, bounds: { minX, maxX, minZ, maxZ } }

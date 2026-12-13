@@ -1,0 +1,7 @@
+dist/
+node_modules/
+package-lock.json
+docs/*.svg
+# OSM 导出的坐标数据，保持紧凑排列
+src/data/geometry.js
+*.md

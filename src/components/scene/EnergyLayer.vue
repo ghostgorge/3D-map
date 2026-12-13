@@ -9,7 +9,12 @@ import { useLoop } from '@tresjs/core'
 import * as THREE from 'three'
 
 import { ENERGY_NODES } from '@/data/city.js'
-import { createBeamMaterial, createFlowMaterial, createPulseRingMaterial, ClockBus } from '@/three/shaders.js'
+import {
+  createBeamMaterial,
+  createFlowMaterial,
+  createPulseRingMaterial,
+  ClockBus,
+} from '@/three/shaders.js'
 import { ribbonGeometry } from '@/three/geo.js'
 import { registerPickable } from '@/composables/usePicking.js'
 

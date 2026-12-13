@@ -13,7 +13,11 @@ const rows = computed(() => [
   ['FPS', diag.fps, diag.fps > 0 && diag.fps < 20 ? 'bad' : ''],
   ['黑帧 / 总帧', `${diag.blackFrames} / ${diag.frames}`, diag.blackFrames ? 'bad' : 'ok'],
   ['黑屏次数', diag.blackStreaks, diag.blackStreaks ? 'bad' : 'ok'],
-  ['CTX 丢失 / 恢复', `${diag.contextLost} / ${diag.contextRestored}`, diag.contextLost ? 'bad' : 'ok'],
+  [
+    'CTX 丢失 / 恢复',
+    `${diag.contextLost} / ${diag.contextRestored}`,
+    diag.contextLost ? 'bad' : 'ok',
+  ],
   ['视口 innerWH', diag.vp, ''],
   ['画布 CSS', diag.canvasCss, ''],
   ['画布 backing', diag.canvasBacking, ''],
@@ -49,9 +53,15 @@ function copyAll() {
       </tr>
     </table>
     <div v-if="lastEvents.length" class="diag-events">
-      <div v-for="(e, i) in lastEvents" :key="i" :class="{ bad: e.type.includes('BLACK') || e.type.includes('LOST') }">
+      <div
+        v-for="(e, i) in lastEvents"
+        :key="i"
+        :class="{ bad: e.type.includes('BLACK') || e.type.includes('LOST') }"
+      >
         {{ e.t }} {{ e.type }}
-        <span v-if="e.canvasBacking">canvas={{ e.canvasBacking }} composer={{ e.composerBuf }} glLost={{ e.glLost }}</span>
+        <span v-if="e.canvasBacking"
+          >canvas={{ e.canvasBacking }} composer={{ e.composerBuf }} glLost={{ e.glLost }}</span
+        >
       </div>
     </div>
   </div>
@@ -67,7 +77,9 @@ function copyAll() {
   padding: 8px 10px;
   background: rgba(0, 0, 0, 0.88);
   border: 1px solid #00e5ff;
-  font: 11px/1.5 Consolas, monospace;
+  font:
+    11px/1.5 Consolas,
+    monospace;
   color: #d8f3ff;
   pointer-events: auto;
 }

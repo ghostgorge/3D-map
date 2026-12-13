@@ -292,7 +292,8 @@ export const DISTRICTS = [
     style: 'campus',
     area: '14.2 km²',
     population: '18.4 万',
-    intro: '湖南路沿线以聊城大学东、西校区为核心的科教组团，东接市体育公园，配套医疗与青年人才社区。',
+    intro:
+      '湖南路沿线以聊城大学东、西校区为核心的科教组团，东接市体育公园，配套医疗与青年人才社区。',
     metrics: [
       { label: '在校师生', value: 6.2, unit: '万人', max: 8 },
       { label: '科研平台', value: 74, unit: '个', max: 100 },
@@ -337,7 +338,8 @@ export const DISTRICTS = [
     style: 'cbd',
     area: '26.4 km²',
     population: '24.7 万',
-    intro: '建设路以北的城市拓展区，万达商圈、京都亿沣广场与聊城职业技术学院构成商住与职教复合组团。',
+    intro:
+      '建设路以北的城市拓展区，万达商圈、京都亿沣广场与聊城职业技术学院构成商住与职教复合组团。',
     metrics: [
       { label: '规上企业', value: 264, unit: '家', max: 400 },
       { label: '楼宇入驻率', value: 81.2, unit: '%', max: 100 },
@@ -855,10 +857,46 @@ const IB = CITY.island
 
 export const ROADS = [
   ...ROADS_GEO,
-  { id: 'north-gate', name: '楼北大街 · 北关', cls: 'gate', w: 1.5, pts: [[0, IB.minZ + 0.2], [0, -29]] },
-  { id: 'south-gate', name: '楼南大街 · 南关', cls: 'gate', w: 1.5, pts: [[0, IB.maxZ - 0.2], [0, 28.2]] },
-  { id: 'east-gate', name: '楼东大街 · 东关', cls: 'gate', w: 1.5, pts: [[IB.maxX - 0.2, 0], [20.5, 0]] },
-  { id: 'west-gate', name: '楼西大街 · 西关', cls: 'gate', w: 1.5, pts: [[IB.minX + 0.2, 0], [-22.5, 0]] },
+  {
+    id: 'north-gate',
+    name: '楼北大街 · 北关',
+    cls: 'gate',
+    w: 1.5,
+    pts: [
+      [0, IB.minZ + 0.2],
+      [0, -29],
+    ],
+  },
+  {
+    id: 'south-gate',
+    name: '楼南大街 · 南关',
+    cls: 'gate',
+    w: 1.5,
+    pts: [
+      [0, IB.maxZ - 0.2],
+      [0, 28.2],
+    ],
+  },
+  {
+    id: 'east-gate',
+    name: '楼东大街 · 东关',
+    cls: 'gate',
+    w: 1.5,
+    pts: [
+      [IB.maxX - 0.2, 0],
+      [20.5, 0],
+    ],
+  },
+  {
+    id: 'west-gate',
+    name: '楼西大街 · 西关',
+    cls: 'gate',
+    w: 1.5,
+    pts: [
+      [IB.minX + 0.2, 0],
+      [-22.5, 0],
+    ],
+  },
 ]
 
 /* ------------------------------------------------------------------ *
@@ -1027,7 +1065,9 @@ export function generateBuildings() {
         const distToCore = Math.hypot(jx - d.center[0], jz - d.center[1])
         const coreFactor = Math.max(0, 1 - distToCore / spread)
         const noise = rand()
-        const h = (hMin + (hMax - hMin) * (coreFactor ** 1.6 * 0.62 + noise ** 2.4 * 0.38)) * (0.55 + urban * 0.45)
+        const h =
+          (hMin + (hMax - hMin) * (coreFactor ** 1.6 * 0.62 + noise ** 2.4 * 0.38)) *
+          (0.55 + urban * 0.45)
 
         const w = step * (0.42 + rand() * 0.38)
         const dep = step * (0.42 + rand() * 0.38)
@@ -1064,7 +1104,8 @@ export function buildingTotal() {
 
 function polylineLen(pts) {
   let s = 0
-  for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
+  for (let i = 1; i < pts.length; i++)
+    s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
   return s
 }
 
@@ -1151,7 +1192,14 @@ export const PIPE_TYPES = [
   { id: 'sewage', name: '排水管', color: '#8a6b3d', depth: 2.6, radius: 0.8, spec: 'DN400~DN1200' },
   { id: 'gas', name: '燃气管', color: '#ffd35c', depth: 1.0, radius: 0.35, spec: 'DN200~DN500' },
   { id: 'heat', name: '热力管', color: '#ff6b3d', depth: 1.6, radius: 0.6, spec: 'DN400~DN800' },
-  { id: 'power', name: '电力电缆', color: '#b48cff', depth: 0.8, radius: 0.3, spec: '10kV / 110kV' },
+  {
+    id: 'power',
+    name: '电力电缆',
+    color: '#b48cff',
+    depth: 0.8,
+    radius: 0.3,
+    spec: '10kV / 110kV',
+  },
   { id: 'comm', name: '通信光缆', color: '#39f0c3', depth: 0.6, radius: 0.25, spec: '144~288 芯' },
 ]
 

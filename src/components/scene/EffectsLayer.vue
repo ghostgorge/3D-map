@@ -141,7 +141,9 @@ onMounted(() => {
   })
   c.addPass(new RenderPass(scene, camera))
   // SMAA 放最后，对合成好的最终画面做抗锯齿
-  c.addPass(new EffectPass(camera, bloom, new VignetteEffect({ offset: 0.32, darkness: 0.72 }), smaa))
+  c.addPass(
+    new EffectPass(camera, bloom, new VignetteEffect({ offset: 0.32, darkness: 0.72 }), smaa),
+  )
 
   composer.value = c
 
@@ -231,7 +233,10 @@ onMounted(() => {
         lastSyncedKey = key
         mismatchCount++
         const dpr = renderer.getPixelRatio() || 1
-        cmp.setSize(Math.max(1, Math.round(canvas.width / dpr)), Math.max(1, Math.round(canvas.height / dpr)))
+        cmp.setSize(
+          Math.max(1, Math.round(canvas.width / dpr)),
+          Math.max(1, Math.round(canvas.height / dpr)),
+        )
       }
     }
 

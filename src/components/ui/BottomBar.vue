@@ -52,7 +52,11 @@ function gotoLevel(id) {
       >
         ⬢ GIS 全域
       </button>
-      <button class="tool-btn" :class="{ on: state.autoRotate }" @click="state.autoRotate = !state.autoRotate">
+      <button
+        class="tool-btn"
+        :class="{ on: state.autoRotate }"
+        @click="state.autoRotate = !state.autoRotate"
+      >
         ⟳ 自动巡航
       </button>
       <button class="tool-btn" @click="backToCity()">⌂ 复位视角</button>

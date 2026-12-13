@@ -22,7 +22,13 @@ const root = new THREE.Group()
 
 /* ---------- 东昌湖 ---------- */
 const lakeMat = bus.add(
-  createWaterMaterial({ deep: '#04223d', shallow: '#0e78a8', glow: '#5fe0ff', opacity: 0.92, scale: 0.9 }),
+  createWaterMaterial({
+    deep: '#04223d',
+    shallow: '#0e78a8',
+    glow: '#5fe0ff',
+    opacity: 0.92,
+    scale: 0.9,
+  }),
 )
 const lake = new THREE.Mesh(polygonGeometry(LAKE_RING, [ANCIENT_RING, ...LAKE_ISLETS]), lakeMat)
 lake.position.y = 0.05
@@ -68,7 +74,13 @@ for (const islet of LAKE_ISLETS) {
 function river(pts, width, colors) {
   const smooth = resample(pts, 3)
   const mat = bus.add(
-    createWaterMaterial({ deep: colors.deep, shallow: colors.shallow, glow: colors.glow, opacity: 0.82, scale: 2.4 }),
+    createWaterMaterial({
+      deep: colors.deep,
+      shallow: colors.shallow,
+      glow: colors.glow,
+      opacity: 0.82,
+      scale: 2.4,
+    }),
   )
   const mesh = new THREE.Mesh(ribbonGeometry(smooth, width, 0.06), mat)
   mesh.renderOrder = 2
@@ -76,7 +88,13 @@ function river(pts, width, colors) {
 
   // 河道中心流光（体现流向）
   const flowMat = bus.add(
-    createFlowMaterial(colors.glow, { speed: 0.16, count: 5, width: 0.05, base: 0.1, opacity: 0.8 }),
+    createFlowMaterial(colors.glow, {
+      speed: 0.16,
+      count: 5,
+      width: 0.05,
+      base: 0.1,
+      opacity: 0.8,
+    }),
   )
   const flow = new THREE.Mesh(ribbonGeometry(smooth, width * 0.35, 0.11), flowMat)
   flow.renderOrder = 4

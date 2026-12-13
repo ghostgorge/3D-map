@@ -102,7 +102,8 @@ const gl = {
       <div class="hud-center">
         <span />
         <div v-if="state.level === 'city'" class="center-hint">
-          左键<em>拖拽</em>旋转 · 滚轮<em>缩放</em> · 右键<em>平移</em> · 点击<em>片区标签或建筑</em>逐级下钻
+          左键<em>拖拽</em>旋转 · 滚轮<em>缩放</em> · 右键<em>平移</em> ·
+          点击<em>片区标签或建筑</em>逐级下钻
         </div>
       </div>
       <RightPanel class="side side-right" />

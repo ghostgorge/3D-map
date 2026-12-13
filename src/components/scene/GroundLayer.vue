@@ -22,7 +22,10 @@ const root = new THREE.Group()
 /* ---------- 网格地面 ---------- */
 const groundMat = bus.add(createGroundMaterial())
 groundMat.uniforms.uExtent.value = CITY.extent * 2.1
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(CITY.extent * 4.2, CITY.extent * 4.2, 1, 1), groundMat)
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(CITY.extent * 4.2, CITY.extent * 4.2, 1, 1),
+  groundMat,
+)
 ground.rotation.x = -Math.PI / 2
 ground.position.y = -0.02
 ground.renderOrder = -10
@@ -78,7 +81,11 @@ DISTRICTS.forEach((d, di) => {
   // 四角直角标记
   const corner = new THREE.LineSegments(
     cornerMarks(minX, minZ, maxX, maxZ, 3.2),
-    new THREE.LineBasicMaterial({ color: new THREE.Color(d.color), transparent: true, opacity: 0.75 }),
+    new THREE.LineBasicMaterial({
+      color: new THREE.Color(d.color),
+      transparent: true,
+      opacity: 0.75,
+    }),
   )
   corner.position.y = 0.06 + lift
   plates.add(corner)

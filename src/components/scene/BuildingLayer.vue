@@ -71,7 +71,10 @@ for (const d of DISTRICTS) {
     aHeight[i] = vh
     // 楼越高越偏 accent 色，形成天际线色阶
     const k = Math.min(1, b.h / d.heightRange[1])
-    tint.copy(base).lerp(accent, k * 0.75).multiplyScalar(0.55 + k * 0.6)
+    tint
+      .copy(base)
+      .lerp(accent, k * 0.75)
+      .multiplyScalar(0.55 + k * 0.6)
     aTint[i * 3] = tint.r
     aTint[i * 3 + 1] = tint.g
     aTint[i * 3 + 2] = tint.b
