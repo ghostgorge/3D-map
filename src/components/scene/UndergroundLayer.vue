@@ -8,7 +8,7 @@
  * 开启该图层时会进入「地下透视」模式：地面转半透明、建筑压暗、
  * 相机允许俯角更低，便于看清地下部分（由 CityScene 统一协调）。
  */
-import { onBeforeUnmount, watchEffect } from 'vue'
+import { onBeforeUnmount } from 'vue'
 import { useLoop } from '@tresjs/core'
 import * as THREE from 'three'
 

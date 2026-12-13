@@ -588,37 +588,3 @@ export function buildTowerLandmark(height, color, scale = 1) {
   g.userData.height = (height + height * 0.3) * scale
   return g
 }
-
-/** 监控杆：立杆 + 云台 + 视锥 */
-export function buildCameraPole(coneMat) {
-  const g = new THREE.Group()
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.03, 0.04, 1.0, 5),
-    new THREE.MeshStandardMaterial({
-      color: '#12384f',
-      emissive: '#39f0c3',
-      emissiveIntensity: 0.5,
-    }),
-  )
-  pole.position.y = 0.5
-  g.add(pole)
-
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.09, 8, 6),
-    new THREE.MeshStandardMaterial({
-      color: '#39f0c3',
-      emissive: '#39f0c3',
-      emissiveIntensity: 1.8,
-    }),
-  )
-  head.position.set(0.1, 1.0, 0)
-  g.add(head)
-
-  // 视锥（朝 +X 倾斜向下）
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.6, 14, 1, true), coneMat)
-  cone.rotation.z = Math.PI / 2 + 0.42
-  cone.position.set(1.25, 0.62, 0)
-  g.add(cone)
-
-  return g
-}

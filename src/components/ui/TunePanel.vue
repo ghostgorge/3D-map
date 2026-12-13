@@ -104,11 +104,11 @@ const FIELDS = [
       <div v-for="f in FIELDS" :key="f.key" class="row">
         <label>{{ f.label }}</label>
         <input
+          v-model.number="cfg[f.key]"
           type="range"
           :min="f.min"
           :max="f.max"
           :step="f.step"
-          v-model.number="cfg[f.key]"
           @input="apply"
         />
         <b>{{ cfg[f.key] }}</b>

@@ -18,7 +18,7 @@ import { createBuildingMaterial, ClockBus } from '@/three/shaders.js'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { registerPickable } from '@/composables/usePicking.js'
 
-const { state, selectEntity } = useCityStore()
+const { state } = useCityStore()
 const bus = new ClockBus()
 const root = new THREE.Group()
 

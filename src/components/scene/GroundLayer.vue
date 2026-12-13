@@ -5,7 +5,7 @@
  *  · 七大片区边界光墙 + 底面色块（层级 1 的可点击热区）
  *  · 外围行政边界环
  */
-import { computed, onBeforeUnmount, watchEffect } from 'vue'
+import { onBeforeUnmount, watchEffect } from 'vue'
 import { useLoop } from '@tresjs/core'
 import * as THREE from 'three'
 
@@ -15,7 +15,7 @@ import { wallGeometry } from '@/three/geo.js'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { registerPickable } from '@/composables/usePicking.js'
 
-const { state, enterDistrict } = useCityStore()
+const { state } = useCityStore()
 const bus = new ClockBus()
 const root = new THREE.Group()
 

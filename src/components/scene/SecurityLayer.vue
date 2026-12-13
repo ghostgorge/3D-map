@@ -9,7 +9,6 @@ import * as THREE from 'three'
 
 import { generateCameras } from '@/data/city.js'
 import { createPulseRingMaterial, createRadarMaterial, ClockBus } from '@/three/shaders.js'
-import { buildCameraPole } from '@/three/geo.js'
 import { registerPickable } from '@/composables/usePicking.js'
 
 const bus = new ClockBus()

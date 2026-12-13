@@ -33,7 +33,7 @@ function volColor(v) {
 const pickGroup = new THREE.Group()
 root.add(pickGroup)
 
-OD_FLOWS.forEach((f, i) => {
+OD_FLOWS.forEach((f) => {
   const color = volColor(f.volume)
   const t = f.volume / maxVol
   // 量越大抬得越高，避免多条流线在中段挤在一起

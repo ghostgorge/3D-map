@@ -60,7 +60,7 @@ function snapshot(ctx, composer) {
   const cam = ctx?.camera?.activeCamera?.value
   const info = r?.info
 
-  let glLost = null
+  let glLost
   try {
     glLost = r?.getContext?.()?.isContextLost?.() ?? null
   } catch {
