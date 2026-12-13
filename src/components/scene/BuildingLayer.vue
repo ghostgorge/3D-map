@@ -173,13 +173,12 @@ watch(
   },
 )
 
-/* ---------- 悬停高亮（复用 uSelected 之外的通道太重，这里直接改选中值） ---------- */
+/* ---------- 悬停高亮（独立通道，不影响选中描金） ---------- */
 watch(
   () => state.hovered,
   (h) => {
-    if (state.selected?.kind === 'building') return
     for (const { id, mat } of meshes) {
-      mat.uniforms.uSelected.value = h?.kind === 'building' && h.district === id ? h.instanceId : -1
+      mat.uniforms.uHovered.value = h?.kind === 'building' && h.district === id ? h.instanceId : -1
     }
   },
 )

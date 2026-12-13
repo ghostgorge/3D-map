@@ -15,6 +15,8 @@ export function createBuildingMaterial() {
     uBase: { value: new THREE.Color('#04121f') },
     uNight: { value: 1 },
     uSelected: { value: -1 },
+    // 悬停与选中分开：选中一栋后，悬停到其他楼仍能看到高亮
+    uHovered: { value: -1 },
     // 0 = 片区配色（默认） 1 = 能耗强度着色
     uMode: { value: 0 },
   }
@@ -73,6 +75,7 @@ export function createBuildingMaterial() {
       uniform vec3  uBase;
       uniform float uNight;
       uniform float uSelected;
+      uniform float uHovered;
       uniform float uMode;
 
       varying vec2  vUv;
@@ -139,7 +142,9 @@ export function createBuildingMaterial() {
         float fres = pow(1.0 - max(dot(normalize(vNormalW), normalize(vViewDir)), 0.0), 2.6);
         col += vTintM * fres * 0.65;
 
-        // 选中高亮
+        // 悬停高亮（青白，较淡）→ 选中描金（优先级更高，后画覆盖）
+        float hov = step(0.5, 1.0 - abs(vId - uHovered));
+        col = mix(col, vec3(0.55, 0.95, 1.0) * (0.55 + t * 0.7), hov * 0.5);
         float sel = step(0.5, 1.0 - abs(vId - uSelected));
         col = mix(col, vec3(1.0, 0.85, 0.35) * (0.6 + t * 0.8), sel * 0.72);
 
