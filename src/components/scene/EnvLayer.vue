@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { CITY, ENV_STATIONS, mulberry32 } from '@/data/city.js'
 import { createBeamMaterial, createPulseRingMaterial, ClockBus } from '@/three/shaders.js'
 import { registerPickable } from '@/composables/usePicking.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const bus = new ClockBus()
 const root = new THREE.Group()
@@ -144,7 +145,9 @@ points.renderOrder = 18
 root.add(points)
 
 const { onBeforeRender } = useLoop()
+const active = useLayerActive()
 onBeforeRender(({ elapsed }) => {
+  if (!active.value) return
   bus.tick(elapsed)
   pMat.uniforms.uTime.value = elapsed
   // 微站指示球缓慢旋转

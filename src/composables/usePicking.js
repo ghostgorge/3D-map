@@ -30,6 +30,21 @@ export function registerPickable(object, resolve) {
   return off
 }
 
+/**
+ * 对象是否真的显示在场景里：自身与所有祖先都 visible，且挂在场景上。
+ * 图层隐藏时改的是 LayerSlot 外层 group 的 visible，
+ * 只看对象自己的 visible 会让隐藏图层仍然能被点中。
+ */
+export function isShown(o) {
+  let n = o
+  while (n) {
+    if (!n.visible) return false
+    if (n.isScene) return true
+    n = n.parent
+  }
+  return false // 已从场景摘下
+}
+
 export function createPicker({ domElement, getCamera, onHover, onSelect }) {
   const raycaster = new THREE.Raycaster()
   raycaster.params.Points.threshold = 1.2
@@ -104,7 +119,7 @@ export function createPicker({ domElement, getCamera, onHover, onSelect }) {
     if (!camera || registry.size === 0) return null
     raycaster.setFromCamera(ndc, camera)
     objects.length = 0
-    for (const o of registry.keys()) if (o.visible && o.parent) objects.push(o)
+    for (const o of registry.keys()) if (isShown(o)) objects.push(o)
     if (!objects.length) return null
     const hits = raycaster.intersectObjects(objects, true)
     for (const hit of hits) {

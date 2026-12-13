@@ -17,6 +17,7 @@ import { DISTRICTS, DISTRICT_MAP, generateBuildings } from '@/data/city.js'
 import { createBuildingMaterial, ClockBus } from '@/three/shaders.js'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { registerPickable } from '@/composables/usePicking.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const { state } = useCityStore()
 const bus = new ClockBus()
@@ -181,7 +182,9 @@ watch(
 )
 
 const { onBeforeRender } = useLoop()
+const active = useLayerActive()
 onBeforeRender(({ elapsed, delta }) => {
+  if (!active.value) return
   bus.tick(elapsed)
 
   if (grow < 1) {

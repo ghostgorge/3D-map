@@ -10,6 +10,7 @@ import * as THREE from 'three'
 
 import { ROADS, mulberry32 } from '@/data/city.js'
 import { createPolylineSampler } from '@/three/geo.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const COUNT = 1200
 const root = new THREE.Group()
@@ -83,7 +84,9 @@ const matArr = mesh.instanceMatrix.array
 const p = { x: 0, z: 0, dirX: 1, dirZ: 0 }
 
 const { onBeforeRender } = useLoop()
+const active = useLayerActive()
 onBeforeRender(({ delta }) => {
+  if (!active.value) return
   const dt = Math.min(delta, 0.05)
   for (let i = 0; i < COUNT; i++) {
     const car = cars[i]

@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { generateCameras } from '@/data/city.js'
 import { createPulseRingMaterial, createRadarMaterial, ClockBus } from '@/three/shaders.js'
 import { registerPickable } from '@/composables/usePicking.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const bus = new ClockBus()
 const root = new THREE.Group()
@@ -110,7 +111,10 @@ for (const c of offline) {
 }
 
 const { onBeforeRender } = useLoop()
-onBeforeRender(({ elapsed }) => bus.tick(elapsed))
+const active = useLayerActive()
+onBeforeRender(({ elapsed }) => {
+  if (active.value) bus.tick(elapsed)
+})
 
 onBeforeUnmount(() => {
   bus.dispose()
@@ -124,6 +128,11 @@ onBeforeUnmount(() => {
   poles.dispose()
   heads.dispose()
   cones.dispose()
+  // 雷达平面与每个告警圈各自 new 了 PlaneGeometry，必须逐个释放 ——
+  // 原先漏掉了，每开关一次图层泄漏 14 个几何体
+  root.traverse((o) => {
+    if (!o.isInstancedMesh) o.geometry?.dispose?.()
+  })
 })
 
 defineExpose({ total: cams.length, offline: offline.length })

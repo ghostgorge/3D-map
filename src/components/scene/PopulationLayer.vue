@@ -12,6 +12,7 @@ import * as THREE from 'three'
 
 import { generatePopulationGrid } from '@/data/city.js'
 import { registerPickable } from '@/composables/usePicking.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const root = new THREE.Group()
 const { cells, max, cellSize } = generatePopulationGrid()
@@ -116,7 +117,9 @@ registerPickable(mesh, (hit) => {
 
 /* 呼吸式起伏，让热力体有"活着"的感觉 */
 const { onBeforeRender } = useLoop()
+const active = useLayerActive()
 onBeforeRender(({ elapsed }) => {
+  if (!active.value) return
   const pulse = 0.97 + Math.sin(elapsed * 0.9) * 0.03
   mesh.scale.y = pulse
   caps.scale.y = pulse

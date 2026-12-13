@@ -16,6 +16,7 @@ import { OD_FLOWS } from '@/data/city.js'
 import { createFlowMaterial, createPulseRingMaterial, ClockBus } from '@/three/shaders.js'
 import { arcCurve } from '@/three/geo.js'
 import { registerPickable } from '@/composables/usePicking.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const bus = new ClockBus()
 const root = new THREE.Group()
@@ -105,7 +106,9 @@ registerPickable(pickGroup, (hit) => {
 
 /* ---------- 潮汐调制：模拟早晚高峰的强弱变化 ---------- */
 const { onBeforeRender } = useLoop()
+const active = useLayerActive()
 onBeforeRender(({ elapsed }) => {
+  if (!active.value) return
   bus.tick(elapsed)
   // 一个完整"潮汐周期"压缩到 24 秒，便于演示
   const tide = 0.55 + 0.45 * (Math.sin(elapsed * ((Math.PI * 2) / 24)) * 0.5 + 0.5)

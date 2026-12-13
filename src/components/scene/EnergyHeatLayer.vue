@@ -17,6 +17,7 @@ import * as THREE from 'three'
 import { DISTRICTS, generateBuildings } from '@/data/city.js'
 import { createBeamMaterial, createPulseRingMaterial, ClockBus } from '@/three/shaders.js'
 import { registerPickable } from '@/composables/usePicking.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const bus = new ClockBus()
 const root = new THREE.Group()
@@ -142,7 +143,10 @@ for (const s of stats) {
 }
 
 const { onBeforeRender } = useLoop()
-onBeforeRender(({ elapsed }) => bus.tick(elapsed))
+const active = useLayerActive()
+onBeforeRender(({ elapsed }) => {
+  if (active.value) bus.tick(elapsed)
+})
 
 onBeforeUnmount(() => {
   bus.dispose()

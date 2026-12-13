@@ -17,6 +17,7 @@ import {
 } from '@/three/shaders.js'
 import { ribbonGeometry } from '@/three/geo.js'
 import { registerPickable } from '@/composables/usePicking.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const bus = new ClockBus()
 const root = new THREE.Group()
@@ -105,7 +106,10 @@ for (let i = 0; i < ringOrder.length - 1; i++) {
 }
 
 const { onBeforeRender } = useLoop()
-onBeforeRender(({ elapsed }) => bus.tick(elapsed))
+const active = useLayerActive()
+onBeforeRender(({ elapsed }) => {
+  if (active.value) bus.tick(elapsed)
+})
 
 onBeforeUnmount(() => {
   bus.dispose()

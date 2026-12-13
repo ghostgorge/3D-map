@@ -15,6 +15,7 @@ import * as THREE from 'three'
 import { ANCIENT_RING, CITY } from '@/data/city.js'
 import { createFlowMaterial, createWallMaterial, ClockBus } from '@/three/shaders.js'
 import { polygonGeometry, ribbonGeometry, wallGeometry } from '@/three/geo.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const bus = new ClockBus()
 const root = new THREE.Group()
@@ -182,7 +183,10 @@ for (const pts of [
 }
 
 const { onBeforeRender } = useLoop()
-onBeforeRender(({ elapsed }) => bus.tick(elapsed))
+const active = useLayerActive()
+onBeforeRender(({ elapsed }) => {
+  if (active.value) bus.tick(elapsed)
+})
 
 onBeforeUnmount(() => {
   bus.dispose()

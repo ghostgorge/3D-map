@@ -9,6 +9,7 @@ import { useTresContext } from '@tresjs/core'
 import * as THREE from 'three'
 
 import EffectsLayer from './EffectsLayer.vue'
+import LayerSlot from './LayerSlot.vue'
 
 import CameraRig from './CameraRig.vue'
 import PickingController from './PickingController.vue'
@@ -67,24 +68,24 @@ onMounted(() => {
   <!-- ============ 基础底座 ============ -->
   <GroundLayer />
   <GisLayer />
-  <WaterLayer v-if="state.layers.terrain" />
-  <AncientCityLayer v-if="state.layers.terrain" />
-  <RoadLayer v-if="state.layers.roads" />
+  <LayerSlot :on="state.layers.terrain"><WaterLayer /></LayerSlot>
+  <LayerSlot :on="state.layers.terrain"><AncientCityLayer /></LayerSlot>
+  <LayerSlot :on="state.layers.roads"><RoadLayer /></LayerSlot>
 
   <!-- ============ 城市运行 ============ -->
-  <BuildingLayer v-if="state.layers.buildings" />
-  <TrafficLayer v-if="state.layers.traffic" />
+  <LayerSlot :on="state.layers.buildings"><BuildingLayer /></LayerSlot>
+  <LayerSlot :on="state.layers.traffic"><TrafficLayer /></LayerSlot>
   <LandmarkLayer />
-  <SecurityLayer v-if="state.layers.security" />
-  <EnergyLayer v-if="state.layers.energy" />
-  <EnvLayer v-if="state.layers.environment" />
-  <NetworkLayer v-if="state.layers.network" />
+  <LayerSlot :on="state.layers.security"><SecurityLayer /></LayerSlot>
+  <LayerSlot :on="state.layers.energy"><EnergyLayer /></LayerSlot>
+  <LayerSlot :on="state.layers.environment"><EnvLayer /></LayerSlot>
+  <LayerSlot :on="state.layers.network"><NetworkLayer /></LayerSlot>
 
   <!-- ============ 专题分析 ============ -->
-  <UndergroundLayer v-if="state.layers.underground" />
-  <EnergyHeatLayer v-if="state.layers.energyHeat" />
-  <PopulationLayer v-if="state.layers.population" />
-  <TrafficODLayer v-if="state.layers.trafficOD" />
+  <LayerSlot :on="state.layers.underground"><UndergroundLayer /></LayerSlot>
+  <LayerSlot :on="state.layers.energyHeat"><EnergyHeatLayer /></LayerSlot>
+  <LayerSlot :on="state.layers.population"><PopulationLayer /></LayerSlot>
+  <LayerSlot :on="state.layers.trafficOD"><TrafficODLayer /></LayerSlot>
 
   <!-- ============ 后期（自建管线，见组件内注释：修复黑闪） ============ -->
   <EffectsLayer :bloom-intensity="0.82" :luminance-threshold="0.3" />

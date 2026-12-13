@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { FLYLINES } from '@/data/city.js'
 import { createFlowMaterial, createPulseRingMaterial, ClockBus } from '@/three/shaders.js'
 import { arcCurve } from '@/three/geo.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const bus = new ClockBus()
 const root = new THREE.Group()
@@ -89,7 +90,9 @@ const dummy = new THREE.Object3D()
 const v = new THREE.Vector3()
 
 const { onBeforeRender } = useLoop()
+const active = useLayerActive()
 onBeforeRender(({ elapsed, delta }) => {
+  if (!active.value) return
   bus.tick(elapsed)
   const dt = Math.min(delta, 0.05)
   for (let i = 0; i < PACKETS; i++) {

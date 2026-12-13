@@ -16,6 +16,7 @@ import * as THREE from 'three'
 import { ANCIENT_RING, CANAL, LAKE_ISLETS, LAKE_RING, TUHAI } from '@/data/city.js'
 import { createFlowMaterial, createWaterMaterial, ClockBus } from '@/three/shaders.js'
 import { polygonGeometry, resample, ribbonGeometry, wallGeometry } from '@/three/geo.js'
+import { useLayerActive } from '@/composables/useLayerActive.js'
 
 const bus = new ClockBus()
 const root = new THREE.Group()
@@ -108,7 +109,10 @@ river(CANAL, 2.2, { deep: '#04202e', shallow: '#0d7a9c', glow: '#5fe8ff' })
 river(TUHAI, 3.4, { deep: '#031a2a', shallow: '#0a5f8c', glow: '#3fd0ff' })
 
 const { onBeforeRender } = useLoop()
-onBeforeRender(({ elapsed }) => bus.tick(elapsed))
+const active = useLayerActive()
+onBeforeRender(({ elapsed }) => {
+  if (active.value) bus.tick(elapsed)
+})
 
 onBeforeUnmount(() => {
   bus.dispose()
