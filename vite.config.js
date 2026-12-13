@@ -30,6 +30,10 @@ export default defineConfig({
     // three 本体压缩后就有 ~700KB，按库拆分后单块超 500KB 属预期
     chunkSizeWarningLimit: 800,
   },
+  test: {
+    environment: 'node',
+    include: ['tests/**/*.test.js'],
+  },
   server: {
     port: 5178,
     host: '127.0.0.1',
