@@ -5,8 +5,9 @@
  *   { type: 'metrics',  data: { ...字段补丁 } }        指标补丁
  *   { type: 'upsert',   collection, items: [记录] }    按 id 新增或整条替换
  *   { type: 'remove',   collection, ids: [id] }        按 id 删除
+ *   { type: 'config',   data: { items: [覆盖项] } }      站点配置变更（阶段 4，见 siteConfig.js），整份替换
  *
- * Snapshot = { metrics: {...}, energy: [], env: [], cameras: [], od: [], events: [] }
+ * Snapshot = { metrics: {...}, energy: [], env: [], cameras: [], od: [], events: [], config?: { items } }
  *
  * 本文件不依赖 Vue / 浏览器，Node 下可直接 import。
  */
@@ -35,6 +36,8 @@ export function applyMessage(snap, msg) {
     case 'snapshot': {
       const changed = []
       Object.assign(snap.metrics, msg.data.metrics ?? {})
+      // 本地兜底快照不带配置：保留现有配置，不当成「配置被清空」
+      if (msg.data.config) snap.config = msg.data.config
       for (const c of COLLECTIONS) {
         const next = msg.data[c] ?? []
         if (!sameIds(snap[c], next)) changed.push(c)
@@ -44,6 +47,9 @@ export function applyMessage(snap, msg) {
     }
     case 'metrics':
       Object.assign(snap.metrics, msg.data)
+      return []
+    case 'config':
+      snap.config = msg.data
       return []
     case 'upsert': {
       const list = snap[msg.collection]
@@ -83,6 +89,9 @@ export function diffSnapshots(prev, next) {
   const m = {}
   for (const [k, v] of Object.entries(next.metrics ?? {})) if (prev.metrics[k] !== v) m[k] = v
   if (Object.keys(m).length) out.push({ type: 'metrics', data: m })
+  if (next.config && JSON.stringify(prev.config ?? null) !== JSON.stringify(next.config)) {
+    out.push({ type: 'config', data: next.config })
+  }
 
   for (const c of COLLECTIONS) {
     const before = new Map((prev[c] ?? []).map((x) => [x.id, x]))

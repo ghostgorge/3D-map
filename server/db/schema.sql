@@ -113,3 +113,17 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE INDEX IF NOT EXISTS audit_at_idx ON audit_log (at DESC);
 CREATE INDEX IF NOT EXISTS audit_actor_idx ON audit_log (actor_id, at DESC);
 CREATE INDEX IF NOT EXISTS audit_action_idx ON audit_log (action, at DESC);
+
+-- 阶段 4：站点配置（配置后台）
+-- 只存管理员改过的部分（覆盖项），默认值在代码里（src/data/city.js、src/data/siteConfig.js）。
+-- 删掉一行 = 该条恢复默认。kind: landmark | district | layer | card
+CREATE TABLE IF NOT EXISTS site_config (
+  kind        text        NOT NULL CHECK (kind IN ('landmark', 'district', 'layer', 'card')),
+  id          text        NOT NULL,
+  data        jsonb       NOT NULL DEFAULT '{}',
+  -- true = 隐藏一条内置的地标 / 指标卡
+  deleted     boolean     NOT NULL DEFAULT false,
+  updated_by  text,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (kind, id)
+);

@@ -105,13 +105,21 @@ export function createPostgresRepo({ connectionString, seed = true }) {
   }
 
   const rowToRecord = (r) => ({ id: r.id, ...r.attrs })
+  const configRow = (r) => ({
+    kind: r.kind,
+    id: r.id,
+    data: r.data,
+    deleted: r.deleted,
+    updatedBy: r.updated_by,
+    updatedAt: r.updated_at.toISOString(),
+  })
 
   return {
     kind: 'postgres',
 
     async init({ reset = false } = {}) {
       if (reset) {
-        await pool.query('DROP TABLE IF EXISTS features, events, metrics_current, metrics_history, users, audit_log CASCADE')
+        await pool.query('DROP TABLE IF EXISTS features, events, metrics_current, metrics_history, users, audit_log, site_config CASCADE')
       }
       await pool.query(await readFile(SCHEMA, 'utf8'))
       const { rows } = await pool.query('SELECT count(*)::int AS n FROM metrics_current')
@@ -195,7 +203,6 @@ export function createPostgresRepo({ connectionString, seed = true }) {
       return rows.map((r) => r.id)
     },
 
-    /** 与 workflow.js 的 alarmStats 口径一致 */
     /* ---------------- 用户 ---------------- */
 
     async countUsers() {
@@ -278,6 +285,32 @@ export function createPostgresRepo({ connectionString, seed = true }) {
       return rowCount
     },
 
+    /* ---------------- 站点配置（覆盖项，见 src/data/siteConfig.js） ---------------- */
+
+    async listConfig() {
+      const { rows } = await pool.query('SELECT * FROM site_config ORDER BY kind, updated_at')
+      return rows.map(configRow)
+    },
+    async getConfig(kind, id) {
+      const { rows } = await pool.query('SELECT * FROM site_config WHERE kind = $1 AND id = $2', [kind, id])
+      return rows[0] ? configRow(rows[0]) : null
+    },
+    async putConfig({ kind, id, data = {}, deleted = false, updatedBy = null }) {
+      const { rows } = await pool.query(
+        `INSERT INTO site_config (kind, id, data, deleted, updated_by) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (kind, id) DO UPDATE SET data = EXCLUDED.data, deleted = EXCLUDED.deleted,
+           updated_by = EXCLUDED.updated_by, updated_at = now()
+         RETURNING *`,
+        [kind, id, data, deleted, updatedBy],
+      )
+      return configRow(rows[0])
+    },
+    async deleteConfig(kind, id) {
+      const { rowCount } = await pool.query('DELETE FROM site_config WHERE kind = $1 AND id = $2', [kind, id])
+      return rowCount > 0
+    },
+
+    /** 与 workflow.js 的 alarmStats 口径一致 */
     async alarmStats(now = Date.now()) {
       const { rows } = await pool.query(
         `SELECT

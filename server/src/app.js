@@ -17,6 +17,8 @@
  *   WS     /api/v1/stream                   读（登录）
  *   POST   /api/v1/events/:id/actions       工单流转（按角色，或 INGEST_TOKEN）
  *   PUT / PATCH / DELETE  /api/v1/...       ingest（INGEST_TOKEN）
+ *   GET    /api/v1/config                   站点配置覆盖项（登录；快照里也带）
+ *   PUT / DELETE  /api/v1/config/:kind/:id 配置后台（管理员），见 configRoutes.js
  *   /api/v1/users, /api/v1/audit            管理员
  *   /_AMapService/*                          高德安全密钥代理（登录）
  */
@@ -30,6 +32,7 @@ import { DEPARTMENTS, SLA_MS } from '../../src/data/org.js'
 import { COLLECTIONS, itemSchema } from './collections.js'
 import { createHub } from './hub.js'
 import { createService } from './service.js'
+import { setupConfigRoutes } from './configRoutes.js'
 import { setupAuth } from './auth/index.js'
 import { setupAmapProxy } from './amapProxy.js'
 
@@ -261,6 +264,7 @@ export async function buildApp({ repo, config, logger = true }) {
 
   /* ---------- 高德代理 ---------- */
   await setupAmapProxy(app, { config, guard: requireUser })
+  setupConfigRoutes(app, { repo, hub, guard: readGuard, admin: app.auth.requireRole('admin') })
 
   // 超时数会随时间变化：定时重算一次，有变化才广播
   let statsTimer = null

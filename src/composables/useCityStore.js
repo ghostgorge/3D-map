@@ -1,8 +1,11 @@
 import { computed, reactive, readonly } from 'vue'
-import { DISTRICTS, DISTRICT_MAP, LANDMARKS, LAYERS } from '@/data/city.js'
+import { DISTRICT_MAP, LAYERS } from '@/data/city.js'
 import { useDataStore } from '@/composables/useDataStore.js'
+import { useSiteConfig } from '@/composables/useSiteConfig.js'
 
 const dataStore = useDataStore()
+// 图层名称、默认开关、片区介绍等来自配置后台（阶段 4），没有配置时就是 city.js 的默认值
+const site = useSiteConfig()
 
 /**
  * 全局单例状态：层级导航 + 图层显隐 + 选中对象 + 实时指标。
@@ -20,7 +23,7 @@ const state = reactive({
   hovered: null,
   hoverX: 0, // 悬浮提示的屏幕坐标
   hoverY: 0,
-  layers: Object.fromEntries(LAYERS.map((l) => [l.id, defaultOn(l.id)])),
+  layers: Object.fromEntries(site.view.layers.map((l) => [l.id, initialOn(l)])),
   autoRotate: true,
   nightMode: true,
   clock: 0,
@@ -29,15 +32,34 @@ const state = reactive({
   live: dataStore.data.metrics,
 })
 
-function defaultOn(id) {
-  return ['terrain', 'gis', 'roads', 'buildings', 'traffic', 'tourism', 'incidents'].includes(id)
+function initialOn(l) {
+  return !l.hidden && (l.always || !!l.defaultOn)
 }
+
+/**
+ * 配置变化时同步图层开关：
+ *   首次拿到配置（启动时）→ 全部按「默认开启」重置
+ *   之后（管理员在后台改了）→ 只处理「停用」：停用的立即关掉，恢复的回到默认状态；
+ *     「默认开启」只影响下次打开大屏，不去拨动值班员手上正在看的开关
+ */
+const hiddenIds = () => new Set(site.view.layers.filter((l) => l.hidden).map((l) => l.id))
+let hiddenBefore = hiddenIds()
+site.onChange((kinds, { first }) => {
+  if (!kinds.includes('layer')) return
+  for (const l of site.view.layers) {
+    const was = state.layers[l.id]
+    if (first) state.layers[l.id] = initialOn(l)
+    else if (l.hidden) state.layers[l.id] = false
+    else if (was === false && hiddenBefore.has(l.id)) state.layers[l.id] = initialOn(l)
+  }
+  hiddenBefore = hiddenIds()
+})
 
 /* ---------------- actions ---------------- */
 
 function toggleLayer(id) {
   const layer = LAYERS.find((l) => l.id === id)
-  if (layer?.always) return
+  if (layer?.always || layer?.hidden) return
   state.layers[id] = !state.layers[id]
 }
 
@@ -95,14 +117,15 @@ function viewWholeDistrict() {
 
 /* ---------------- derived ---------------- */
 
+// 取响应式视图里的片区：后台改了介绍、指标，右侧栏立即刷新
 const activeDistrictObj = computed(() =>
-  state.activeDistrict ? DISTRICT_MAP[state.activeDistrict] : null,
+  state.activeDistrict ? (site.view.districts.find((d) => d.id === state.activeDistrict) ?? null) : null,
 )
 
 const breadcrumb = computed(() => {
   const crumbs = [{ label: '东昌府区 · 全域', action: backToCity }]
   if (state.activeDistrict) {
-    const d = DISTRICT_MAP[state.activeDistrict]
+    const d = activeDistrictObj.value
     crumbs.push({ label: d.name, action: () => enterDistrict(d.id) })
   }
   if (state.level === 'entity' && state.selected?.kind !== 'district') {
@@ -148,9 +171,10 @@ const stopFeed = () => dataStore.stop()
 export function useCityStore() {
   return {
     state,
-    layers: LAYERS,
-    districts: DISTRICTS,
-    landmarks: LANDMARKS,
+    // 响应式视图（见 useSiteConfig）。图层里含「停用」的，由界面过滤
+    layers: site.view.layers,
+    districts: site.view.districts,
+    landmarks: site.view.landmarks,
     activeDistrictObj,
     breadcrumb,
     cameraGoal,

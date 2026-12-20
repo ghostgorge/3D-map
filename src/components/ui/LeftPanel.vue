@@ -10,11 +10,12 @@ import { useGisCity } from '@/gis/useGisCity.js'
 const { state, layers, districts, toggleLayer, enterDistrict } = useCityStore()
 const { gis } = useGisCity()
 
-/** 13 个图层按分组归拢，否则侧栏读不过来 */
+/** 图层按分组归拢，否则侧栏读不过来。后台「停用」的图层不出现（见 useSiteConfig） */
+const visibleLayers = computed(() => layers.filter((l) => !l.hidden))
 const grouped = computed(() =>
   LAYER_GROUPS.map((g) => ({
     ...g,
-    items: layers.filter((l) => l.group === g.id),
+    items: visibleLayers.value.filter((l) => l.group === g.id),
   })).filter((g) => g.items.length),
 )
 
@@ -34,7 +35,7 @@ const counts = (() => {
   return { out, max }
 })()
 
-const activeLayerCount = computed(() => layers.filter((l) => state.layers[l.id]).length)
+const activeLayerCount = computed(() => visibleLayers.value.filter((l) => state.layers[l.id]).length)
 
 // 近 12 小时客流趋势（确定性伪数据）
 const trend = Array.from({ length: 12 }, (_, i) => {
@@ -52,7 +53,7 @@ const trendMax = Math.max(...trend.map((t) => t.v))
     <section class="panel">
       <div class="panel-title">
         功能模块图层
-        <span class="en">{{ activeLayerCount }}/{{ layers.length }} LAYERS</span>
+        <span class="en">{{ activeLayerCount }}/{{ visibleLayers.length }} LAYERS</span>
       </div>
       <div v-for="g in grouped" :key="g.id" class="layer-group">
         <div class="group-head">

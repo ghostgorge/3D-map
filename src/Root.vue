@@ -12,7 +12,6 @@ import { computed, ref, watch } from 'vue'
 import App from './App.vue'
 import LoginView from '@/components/auth/LoginView.vue'
 import PasswordDialog from '@/components/auth/PasswordDialog.vue'
-import AdminPanel from '@/components/auth/AdminPanel.vue'
 import { useAuth } from '@/composables/useAuth.js'
 import { useDataStore } from '@/composables/useDataStore.js'
 
@@ -47,5 +46,4 @@ watch(
   <App v-if="appMounted" />
   <LoginView v-if="!inside" :overlay="appMounted" />
   <PasswordDialog v-if="session.dialog === 'password'" />
-  <AdminPanel v-if="session.dialog === 'admin'" />
 </template>

@@ -31,7 +31,7 @@ const session = reactive({
   config: null,
   notice: '',
   error: '',
-  // 当前打开的弹窗：null | 'password' | 'admin'
+  // 当前打开的弹窗：null | 'password'（配置后台和用户管理在独立页面 /admin）
   dialog: null,
 })
 

@@ -305,8 +305,10 @@ body {
   margin-bottom: 4px;
   white-space: normal;
 }
-.user-drop button {
+.user-drop button,
+.user-drop a {
   display: block;
+  text-decoration: none;
   width: 100%;
   padding: 7px 8px;
   font: inherit;
@@ -317,7 +319,8 @@ body {
   border: 0;
   cursor: pointer;
 }
-.user-drop button:hover {
+.user-drop button:hover,
+.user-drop a:hover {
   background: rgba(0, 229, 255, 0.08);
   color: var(--cy);
 }

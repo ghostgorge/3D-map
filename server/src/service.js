@@ -44,7 +44,7 @@ export function createService({ repo, hub, snapshotEvents }) {
     refreshStats,
 
     async snapshot() {
-      const [metrics, energy, env, cameras, od, recent, active] = await Promise.all([
+      const [metrics, energy, env, cameras, od, recent, active, config] = await Promise.all([
         repo.getMetrics(),
         repo.list('energy'),
         repo.list('env'),
@@ -53,10 +53,12 @@ export function createService({ repo, hub, snapshotEvents }) {
         repo.list('events', { limit: snapshotEvents }),
         // 未办结的告警无论多早都要带上，工单面板靠它
         repo.list('events', { active: true }),
+        // 站点配置覆盖项（阶段 4）：大屏首屏就按配置渲染
+        repo.listConfig(),
       ])
       const byId = new Map([...active, ...recent].map((e) => [e.id, e]))
       const events = [...byId.values()].sort((a, b) => a.time.localeCompare(b.time))
-      return { metrics, energy, env, cameras, od, events }
+      return { metrics, energy, env, cameras, od, events, config: { items: config } }
     },
 
     async patchMetrics(patch) {

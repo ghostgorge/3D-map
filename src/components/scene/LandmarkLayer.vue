@@ -5,6 +5,9 @@
  * 其余地标用带发光冠的塔楼体块。每个地标下方带扩散光环与光柱。
  *
  * 注：为在 10km 尺度下保持可读性，地标体量做了约 4~6 倍夸张。
+ *
+ * 地标清单来自配置后台（阶段 4）：useSiteConfig 把配置写回 LANDMARKS，
+ * 有增删改时 CityScene 以 rev.landmark 为 key 整层重建本组件。
  */
 import { onBeforeUnmount, watch, watchEffect } from 'vue'
 import { useLoop } from '@tresjs/core'
@@ -21,7 +24,7 @@ import {
 } from '@/three/geo.js'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { registerPickable } from '@/composables/usePicking.js'
-import { registerLabel } from '@/composables/useLabels.js'
+import { clearLabels, registerLabel } from '@/composables/useLabels.js'
 import { useGisCity } from '@/gis/useGisCity.js'
 
 const { state } = useCityStore()
@@ -127,6 +130,8 @@ watch(
   (s) => {
     if (s !== 'ready') return
     for (const e of entries) {
+      // 后台手工指定过坐标的地标以配置为准，不吸附
+      if (e.lm.manualPos) continue
       const real = gis.places[e.lm.id]
       if (!real?.scene) continue
       const [rx, rz] = real.scene
@@ -178,6 +183,8 @@ onBeforeRender(({ elapsed }) => {
 })
 
 onBeforeUnmount(() => {
+  // 重建时旧标签要清掉，否则被删除的地标还会留着标签
+  clearLabels('lm:')
   bus.dispose()
   root.traverse((o) => {
     o.geometry?.dispose?.()

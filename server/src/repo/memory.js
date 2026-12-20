@@ -16,6 +16,7 @@ export function createMemoryRepo({ seed = true } = {}) {
   const users = new Map()
   let audit = []
   let auditSeq = 0
+  const config = new Map() // `${kind}:${id}` -> 覆盖项
 
   function load(snap) {
     metrics = { ...snap.metrics }
@@ -36,6 +37,7 @@ export function createMemoryRepo({ seed = true } = {}) {
       if (reset) {
         users.clear()
         audit = []
+        config.clear()
       }
     },
 
@@ -140,6 +142,24 @@ export function createMemoryRepo({ seed = true } = {}) {
       const n = audit.length
       audit = audit.filter((a) => a.at >= before)
       return n - audit.length
+    },
+
+    /* ---------------- 站点配置（覆盖项，见 src/data/siteConfig.js） ---------------- */
+
+    async listConfig() {
+      return [...config.values()].map((c) => structuredClone(c))
+    },
+    async putConfig({ kind, id, data = {}, deleted = false, updatedBy = null }) {
+      const rec = { kind, id, data, deleted, updatedBy, updatedAt: new Date().toISOString() }
+      config.set(`${kind}:${id}`, rec)
+      return structuredClone(rec)
+    },
+    async getConfig(kind, id) {
+      const c = config.get(`${kind}:${id}`)
+      return c ? structuredClone(c) : null
+    },
+    async deleteConfig(kind, id) {
+      return config.delete(`${kind}:${id}`)
     },
   }
 }

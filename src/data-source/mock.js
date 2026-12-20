@@ -7,11 +7,13 @@ import { WorkflowError, alarmStats, applyAction } from '@/data/workflow.js'
 import { denyReason } from '@/data/roles.js'
 import { createSimulator } from '@/data/simulate.js'
 import { applyMessage } from '@/data/protocol.js'
+import { MOCK_CONFIG_KEY, readMockConfig } from './configApi.js'
 
 export function createMockSource({ intervalMs = 1600 } = {}) {
   let mirror = null
   let timer = null
   let emit = null
+  let offConfig = null
 
   /** 写入一批 upsert 并重算告警统计，返回要下发的消息 */
   function commit(upserts, metrics = {}) {
@@ -32,7 +34,8 @@ export function createMockSource({ intervalMs = 1600 } = {}) {
 
     async load() {
       mirror = seedSnapshot()
-      return structuredClone(mirror)
+      // 配置后台的覆盖项（mock 模式存在 localStorage，见 configApi.js）
+      return { ...structuredClone(mirror), config: { items: readMockConfig() } }
     },
 
     start({ onMessage, onStatus }) {
@@ -41,6 +44,17 @@ export function createMockSource({ intervalMs = 1600 } = {}) {
       const sim = createSimulator()
       onStatus?.({ state: 'live' })
       emit = onMessage
+      // 配置后台在别的标签页（storage 事件）或本页（city-config 事件）改了配置
+      const onStorage = (e) => {
+        if (e.key === MOCK_CONFIG_KEY) onMessage({ type: 'config', data: { items: readMockConfig() } })
+      }
+      const onLocal = (e) => onMessage({ type: 'config', data: e.detail })
+      window.addEventListener('storage', onStorage)
+      window.addEventListener('city-config', onLocal)
+      offConfig = () => {
+        window.removeEventListener('storage', onStorage)
+        window.removeEventListener('city-config', onLocal)
+      }
       timer = setInterval(() => {
         const { metrics, upserts } = sim.tick(mirror)
         for (const m of commit(upserts, metrics)) onMessage(m)
@@ -64,6 +78,8 @@ export function createMockSource({ intervalMs = 1600 } = {}) {
     stop() {
       clearInterval(timer)
       timer = null
+      offConfig?.()
+      offConfig = null
     },
   }
 }

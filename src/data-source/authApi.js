@@ -2,7 +2,7 @@
  * 登录、用户管理、审计接口（见 docs/API.md 第 7 节）。
  * 只在 rest / ws 模式下使用；mock 模式没有后端，由 useAuth 在本地模拟登录。
  */
-import { DATA_CONFIG } from './index.js'
+import { DATA_CONFIG } from './config.js'
 import { apiUrl, requestJson } from './http.js'
 
 const url = (p) => apiUrl(DATA_CONFIG.base, p)

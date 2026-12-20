@@ -5,11 +5,14 @@ import { useDataStore } from '@/composables/useDataStore.js'
 import { useIncidents } from '@/composables/useIncidents.js'
 import { MOCK, useAuth } from '@/composables/useAuth.js'
 import { DEPT_MAP } from '@/data/org.js'
+import { useSiteConfig } from '@/composables/useSiteConfig.js'
+import { cardTone, formatCard } from '@/data/siteConfig.js'
 
 const { state } = useCityStore()
 const { status } = useDataStore()
 const { openPanel } = useIncidents()
 const { session, role, isAdmin, logout } = useAuth()
+const site = useSiteConfig()
 
 /* 当前用户菜单 */
 const menuOpen = ref(false)
@@ -56,22 +59,29 @@ const date = computed(() => {
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${week}`
 })
 
+/*
+ * 顶部指标卡：哪些卡、名称、单位、阈值来自配置后台（阶段 4，src/data/siteConfig.js），
+ * 取值来自 data.metrics[card.key]。外部系统推一个新指标、后台加一张卡，就能上屏。
+ */
 const metrics = computed(() => {
   const l = state.live
-  return [
-    { k: '常住人口', v: l.population.toFixed(1), u: '万人', cls: '' },
-    { k: '在途车辆', v: l.vehicles.toLocaleString('en-US'), u: '辆', cls: '' },
-    { k: '路网拥堵指数', v: l.congestion.toFixed(2), u: '', cls: l.congestion > 2.2 ? 'bad' : l.congestion > 1.8 ? 'warn' : '' },
-    { k: '空气质量', v: l.aqi, u: 'AQI', cls: l.aqi > 100 ? 'bad' : l.aqi > 75 ? 'warn' : '' },
-    {
-      k: l.overdue ? `实时告警 · 超时 ${l.overdue}` : '实时告警',
-      v: l.alarms,
-      u: '起',
-      cls: l.overdue || l.alarms > 10 ? 'bad' : l.alarms > 5 ? 'warn' : '',
-      onClick: () => openPanel('active'),
-    },
-    { k: '设备在线率', v: l.online.toFixed(1), u: '%', cls: l.online < 95 ? 'warn' : '' },
-  ]
+  return site.view.cards
+    .filter((c) => !c.hidden)
+    .map((c) => {
+      const v = l[c.key]
+      if (c.id === 'alarms') {
+        // 告警卡：显示超时数，有超时就标红，点击打开处置中心
+        return {
+          id: c.id,
+          k: l.overdue ? `${c.label} · 超时 ${l.overdue}` : c.label,
+          v: formatCard(c, v),
+          u: c.unit,
+          cls: l.overdue ? 'bad' : cardTone(c, v),
+          onClick: () => openPanel('active'),
+        }
+      }
+      return { id: c.id, k: c.label, v: formatCard(c, v), u: c.unit, cls: cardTone(c, v) }
+    })
 })
 </script>
 
@@ -85,7 +95,7 @@ const metrics = computed(() => {
     <div class="top-metrics">
       <div
         v-for="m in metrics"
-        :key="m.u || m.k"
+        :key="m.id"
         class="tm"
         :class="[m.cls, { clickable: m.onClick }]"
         :title="m.onClick ? '打开事件处置中心' : undefined"
@@ -107,7 +117,7 @@ const metrics = computed(() => {
         <div v-if="menuOpen" class="user-drop">
           <div class="user-drop-desc">{{ role?.desc }}</div>
           <button v-if="!MOCK" @click="openDialog('password')">修改口令</button>
-          <button v-if="isAdmin" @click="openDialog('admin')">系统管理（用户 / 审计）</button>
+          <a v-if="isAdmin" href="/admin" target="_blank" rel="noopener" @click="menuOpen = false">配置后台（点位 / 用户 / 审计）↗</a>
           <button class="danger" @click="signOut()">退出登录</button>
         </div>
       </div>

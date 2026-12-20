@@ -4,6 +4,9 @@ import { COLLECTIONS, seedSnapshot } from '@/data/seed.js'
 import { applyMessage, emptySnapshot } from '@/data/protocol.js'
 import { DATA_CONFIG, createDataSource } from '@/data-source/index.js'
 import { isUnauthorized } from '@/data-source/http.js'
+import { useSiteConfig } from '@/composables/useSiteConfig.js'
+
+const siteConfig = useSiteConfig()
 
 /**
  * 业务数据的全局单例。
@@ -37,6 +40,9 @@ const status = reactive({
 let source = null
 
 function apply(msg) {
+  // 站点配置（阶段 4）：交给 useSiteConfig 落到 city.js 和 HUD
+  if (msg.type === 'config') siteConfig.apply(msg.data)
+  else if (msg.type === 'snapshot' && msg.data.config) siteConfig.apply(msg.data.config)
   const changed = applyMessage(data, msg)
   if (msg.type === 'snapshot') for (const c of COLLECTIONS) revs[c]++
   else if (msg.collection) revs[msg.collection]++

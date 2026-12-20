@@ -352,7 +352,55 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 
 ---
 
-## 8. 实时推送 `WS /api/v1/stream`
+## 8. 站点配置（配置后台 `/admin`）
+
+地标点位、片区介绍、图层名称与默认开关、顶部指标卡可以在 **`/admin` 页面**上增删改（仅管理员），存入数据库，
+已打开的大屏实时生效。
+
+### 默认值 + 覆盖项
+
+`src/data/city.js`（地标、片区、图层）和 `src/data/siteConfig.js` 的 `DEFAULT_CARDS`（指标卡）是**出厂默认值**，随代码升级；
+数据库表 `site_config` **只存管理员改过的部分**。大屏启动时把覆盖项叠到默认值上（`mergeKind`）。
+
+- 没改过的条目随代码更新自动生效；改过的条目只保存改动的字段，其余字段仍跟随默认值；
+- 任何一条都能「恢复默认」（删掉覆盖项）；
+- 配置接口不通、数据坏了：大屏退回 `city.js`，照常可用。
+
+| 类别 `kind` | 可新增 | 可删除 | 可配置字段 |
+| --- | --- | --- | --- |
+| `landmark` 地标 | ✅ | ✅（内置的为隐藏） | `name` `en` `layer`（tourism/buildings/traffic/network） `district` `pos` `height` `tag` `desc` `metrics[{label,value}]` |
+| `district` 片区 | | | `name` `short` `intro` `area` `population` `metrics[{label,value,unit,max}]` |
+| `layer` 图层 | | | `name` `desc` `defaultOn` `hidden`（停用：侧栏不显示、场景不画） |
+| `card` 指标卡 | ✅ | ✅ | `key` `label` `unit` `digits` `warn` `bad` `dir`（high/low） `order` `hidden` |
+
+**不可配置**：片区范围和颜色、建筑生成参数、路网水系等几何。改了会让建筑重新生成、与真实地理对不上，属于阶段 6「城市配置包」。
+
+- 地标的 `pos` 是场景坐标；后台可以在地图上点选，或输入高德 GCJ-02 经纬度换算。后台指定过坐标的地标不再被高德 POI 坐标吸附。
+- 新增指标卡的 `key` 对应 `/metrics` 里的字段：外部系统 `PATCH /metrics` 推一个新字段（如 `{"waterLevel": 33.1}`），后台加一张卡就能上屏，不用改前端。内置卡的 `key` 不能改；告警卡（`alarms`）有专门行为（显示超时数、点击打开处置中心）。
+
+### 接口
+
+| 方法 | 路径 | 谁 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/config` | 登录用户 | `{ items: [覆盖项], kinds }`。快照里也带一份（`snapshot.config`） |
+| GET | `/config/defaults` | 管理员 | 出厂默认值 `{ landmark: [], district: [], layer: [], card: [] }` |
+| PUT | `/config/{kind}/{id}` | 管理员 | `{ data: {...改动字段} }` 新增或修改（新增项须字段齐全）；`{ deleted: true }` 隐藏内置项 / 删除新增项 |
+| DELETE | `/config/{kind}/{id}` | 管理员 | 删除覆盖项：内置项恢复默认，新增项被删除 |
+
+覆盖项：`{ kind, id, data, deleted, updatedAt, updatedBy }`。校验规则在 `src/data/siteConfig.js`（前后端共用），错误返回 `400` 和中文 `message`。
+每次修改都记审计（`config.update` / `config.reset` / `config.delete`，含修改前后的值），并推送 `{ "type": "config", "data": { "items": [...] } }`。
+
+```bash
+# 脚本批量导入地标（先以管理员登录拿 Cookie）
+curl -b cj -X PUT $API/config/landmark/pier-east -H 'Content-Type: application/json' \
+  -d '{"data":{"name":"东关码头","layer":"tourism","pos":[22.4,3.1],"metrics":[{"label":"泊位","value":"12 个"}]}}'
+```
+
+mock 模式（不接后端）下，后台把配置存在浏览器 `localStorage` 里，同一浏览器打开的大屏同样实时生效，便于单机演示。
+
+---
+
+## 9. 实时推送 `WS /api/v1/stream`
 
 连上后服务端依次发送：
 
@@ -366,6 +414,7 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 { "type": "metrics", "data": { "aqi": 61 } }                        // 指标补丁
 { "type": "upsert", "collection": "cameras", "items": [ {...} ] }    // 完整记录
 { "type": "remove", "collection": "env", "ids": ["env-08"] }
+{ "type": "config", "data": { "items": [ {...} ] } }                 // 站点配置变更（整份），见第 8 节
 ```
 
 - 每次（重）连都会先收到完整快照，所以**断线期间丢失的消息不需要补**。前端断线后按 1s、2s、4s…（最长 15s）的间隔自动重连。
@@ -374,7 +423,7 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 
 ---
 
-## 9. 数据库
+## 10. 数据库
 
 表结构见 `server/db/schema.sql`，服务启动时自动建表（可重复执行）。数据库为空时自动写入种子数据。
 
@@ -386,6 +435,7 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 | `metrics_history` | 指标历史，每分钟一条，供后续做趋势图和报表 |
 | `users` | 用户：角色、部门、scrypt 口令哈希、凭证版本号 |
 | `audit_log` | 审计日志（只追加） |
+| `site_config` | 配置后台的覆盖项（只存改过的部分，见第 8 节） |
 | `v_energy` `v_env` `v_cameras` `v_od` `v_events` | 字段展开后的视图，QGIS、帆软、Superset 等工具可以直接连。`v_events` 带 `overdue`（是否超时）和 `steps`（流转步数） |
 
 从阶段 1 升级时不需要手动迁移：服务启动时会把旧的 `open` 状态改成 `reported`，并补上新列。
@@ -394,7 +444,7 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 
 ---
 
-## 10. 服务端配置
+## 11. 服务端配置
 
 见 `server/.env.example`。
 

@@ -11,7 +11,7 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --env-file-if-exists=.env --watch src/index.js",
     "db:reset": "node --env-file-if-exists=.env src/index.js --reset-db --exit",
-    "test": "node --test test/*.test.js"
+    "test": "node --test --test-concurrency=1 test/*.test.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",

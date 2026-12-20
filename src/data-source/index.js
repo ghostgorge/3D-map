@@ -24,16 +24,10 @@
 import { createMockSource } from './mock.js'
 import { createRestSource } from './rest.js'
 import { createWsSource } from './ws.js'
+import { DATA_CONFIG } from './config.js'
 
-const env = import.meta.env
-
-export const DATA_CONFIG = {
-  source: (env.VITE_DATA_SOURCE || 'mock').toLowerCase(),
-  base: env.VITE_API_BASE || '',
-  pollMs: Number(env.VITE_POLL_MS) || 5000,
-  // 后端连不上时：seed = 用内置种子数据先画出来并标记离线；none = 保持空白
-  fallback: (env.VITE_DATA_FALLBACK || 'seed').toLowerCase(),
-}
+// 配置单独成模块：mock.js → configApi.js 也要用它，放在这里会形成循环引用
+export { DATA_CONFIG } from './config.js'
 
 export function createDataSource(cfg = DATA_CONFIG) {
   switch (cfg.source) {

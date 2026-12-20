@@ -34,11 +34,14 @@ import IncidentLayer from './IncidentLayer.vue'
 
 import { useCityStore } from '@/composables/useCityStore.js'
 import { useDataStore } from '@/composables/useDataStore.js'
+import { useSiteConfig } from '@/composables/useSiteConfig.js'
 import { useGisCity } from '@/gis/useGisCity.js'
 
 const { state } = useCityStore()
 // 业务数据图层以「成员版本号」为 key：只有点位增删时才整层重建，读数变化由图层原地刷新
 const { members } = useDataStore()
+// 站点配置（阶段 4）：地标有增删改时整层重建地标图层；片区改名时重新注册片区标签
+const site = useSiteConfig()
 const { initGis } = useGisCity()
 const ctx = useTresContext()
 
@@ -56,7 +59,7 @@ onMounted(() => {
   <TresPerspectiveCamera :position="[0, 118, 168]" :fov="42" :near="0.5" :far="4000" />
   <CameraRig />
   <PickingController />
-  <DistrictAnchors />
+  <DistrictAnchors :key="'da' + site.rev.district" />
 
   <!-- 灯光：整体偏冷，配一盏暖色补光突出古城 -->
   <TresAmbientLight :intensity="1.05" color="#2f6d9c" />
@@ -78,7 +81,7 @@ onMounted(() => {
   <!-- ============ 城市运行 ============ -->
   <BuildingLayer v-if="state.layers.buildings" />
   <TrafficLayer v-if="state.layers.traffic" />
-  <LandmarkLayer />
+  <LandmarkLayer :key="'lm' + site.rev.landmark" />
   <SecurityLayer v-if="state.layers.security" :key="'cam' + members.cameras" />
   <IncidentLayer v-if="state.layers.incidents" />
   <EnergyLayer v-if="state.layers.energy" :key="'energy' + members.energy" />

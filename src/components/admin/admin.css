@@ -1,0 +1,218 @@
+/* 系统管理（用户 / 审计 / 配置后台）共用样式，类名统一 adm- 前缀 */
+.adm-note {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--txt-dim);
+}
+.adm-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.adm-tabs button,
+.adm-seg button {
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--txt-dim);
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  cursor: pointer;
+}
+.adm-tabs button.on,
+.adm-seg button.on {
+  color: var(--cy);
+  border-color: var(--cy);
+  background: rgba(0, 229, 255, 0.08);
+}
+.adm-tabs em {
+  font-style: normal;
+  margin-left: 6px;
+  opacity: 0.7;
+}
+.adm-seg {
+  display: flex;
+}
+.adm-seg button + button {
+  border-left: 0;
+}
+.adm-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.grow {
+  flex: 1;
+}
+.adm-hint {
+  font-size: 11px;
+  color: var(--txt-dim);
+  line-height: 1.6;
+}
+.adm-btn {
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: #001018;
+  background: linear-gradient(180deg, #4ff0ff, #00b8d4);
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.adm-btn.ghost {
+  color: var(--txt);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+.adm-btn:disabled {
+  opacity: 0.5;
+}
+.adm-more {
+  display: block;
+  margin: 10px auto;
+}
+.adm-check {
+  font-size: 12px;
+  color: var(--txt-dim);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.adm-create {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 0.8fr 1.1fr 1.3fr auto;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+}
+.adm-create input,
+.adm-create select,
+.adm-in {
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--txt-key);
+  background: rgba(0, 20, 36, 0.8);
+  border: 1px solid var(--line);
+  outline: none;
+}
+.adm-error {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--red);
+  background: rgba(255, 92, 122, 0.08);
+  border-left: 2px solid var(--red);
+}
+.adm-secret {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  background: rgba(255, 211, 92, 0.08);
+  border-left: 2px solid var(--gold);
+}
+.adm-secret > div {
+  flex: 1;
+}
+.adm-secret code {
+  font-size: 16px;
+  color: var(--gold);
+  user-select: all;
+  letter-spacing: 0.05em;
+}
+.adm-secret small {
+  display: block;
+  margin-top: 4px;
+  color: var(--txt-dim);
+}
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.adm-table th {
+  text-align: left;
+  font-weight: normal;
+  font-size: 12px;
+  color: var(--txt-dim);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.adm-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+.adm-table tr.off td {
+  opacity: 0.55;
+}
+.adm-table tr.fail td {
+  background: rgba(255, 92, 122, 0.04);
+}
+.adm-table small {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--txt-dim);
+}
+.adm-table .mono {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  color: var(--txt-dim);
+}
+.adm-table .nowrap {
+  white-space: nowrap;
+}
+.adm-me {
+  margin-left: 6px;
+  padding: 0 5px;
+  font-size: 11px;
+  color: var(--cy);
+  border: 1px solid var(--cy-dim);
+}
+.adm-state {
+  font-size: 12px;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+}
+.adm-state.ok {
+  color: var(--green);
+}
+.adm-state.warn {
+  color: var(--gold);
+}
+.adm-state.off {
+  color: var(--red);
+}
+.adm-ops {
+  white-space: nowrap;
+}
+.adm-ops button {
+  margin-right: 6px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--cy);
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  cursor: pointer;
+}
+.adm-ops button:hover:not(:disabled) {
+  border-color: var(--cy);
+}
+.adm-ops button.danger {
+  color: var(--red);
+}
+.adm-ops button:disabled {
+  opacity: 0.5;
+}
+.adm-empty {
+  text-align: center;
+  color: var(--txt-dim);
+  padding: 24px;
+}
