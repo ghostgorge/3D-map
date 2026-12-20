@@ -422,7 +422,7 @@ c.style.width === '100%' && c.clientWidth === c.parentElement.clientWidth
 ### 地理骨架从哪来
 
 早期版本的水系与路网是程序化对称布局（正方形湖、湖心居中的岛、东西向的徒骇河）。
-现在整套骨架改由真实 GIS 数据推导，落在 `src/data/geometry.js`：
+现在整套骨架改由真实 GIS 数据推导，落在城市包 `cities/dongchangfu/geometry.json`（阶段 6 起由 `scripts/build-city.js` 生成，见下方「多城市」）：
 
 | 要素 | 来源 | 结果 |
 | --- | --- | --- |
@@ -566,7 +566,7 @@ OSM 的环首尾点重复，`[...RING, RING[0]]` 会造出零长度线段和退�
  server/                 Fastify + PostgreSQL/PostGIS，REST + WebSocket
 ```
 
-- **地理骨架**（`geometry.js`、`city.js` 中的水系、路网、片区、建筑）不变化，仍由前端直接导入；
+- **地理骨架**（城市包 `cities/<id>/` 里的水系、路网、片区，以及由它生成的建筑）不变化，前后端都直接读取；
   **业务数据**一律经过 DataSource。
 - 读数变化（负荷、AQI、在线状态）时，图层只原地修改颜色、高度和告警环，**不重建几何**；
   只有点位增删时，`CityScene` 才通过 `:key` 重建对应图层。这样高频推送不会引入新的渲染问题。
@@ -628,6 +628,20 @@ OSM 的环首尾点重复，`[...RING, RING[0]]` 会造出零长度线段和退�
 **API Key 只放在服务端**（`server/.env` 里的 `ANTHROPIC_API_KEY`），前端经本平台后端转发；每次提问记审计、按人限流。
 没有配置 Key（或前端 mock 模式）时为离线模式，只识别几类常用指令，演示和内网环境也能用。详见 [docs/API.md](docs/API.md) 第 9 节。
 
+### 多城市（城市包）
+
+城市专属的数据都在 `cities/<id>/`：`city.json`（名称、原点、片区、地标、镜头、演示数据，人工维护）+ `geometry.json`（水系、路网、区界，脚本生成）。
+平台代码不认识具体城市，用环境变量选包：前端 `VITE_CITY`，后端 `CITY`，默认 `dongchangfu`。
+
+```bash
+# 生成一个新区县（没有高德 Web 服务 Key 时走 OSM；Overpass 不可用时加 --source overture）
+node scripts/build-city.js --adcode 330106 --id xihu --name 西湖区 --parent 杭州市
+VITE_CITY=xihu npm run dev
+```
+
+仓库里带了两个包：`dongchangfu`（东昌府区，人工精修）和 `xihu`（杭州市西湖区，脚本直接生成，用来验证）。
+格式规范、生成规则和对比结果见 [docs/CITY-PACKAGE.md](docs/CITY-PACKAGE.md)、[docs/REUSE.md](docs/REUSE.md) 第七节。生成器测试：`npm run test:city`。
+
 后端测试：`cd server && npm test`（内存仓库）；
 设置 `TEST_DATABASE_URL` 后会对 PostgreSQL 再跑一遍。**测试会清空该库，请使用单独的测试库。**
 
@@ -638,8 +652,9 @@ OSM 的环首尾点重复，`[...RING, RING[0]]` 会造出零长度线段和退�
 ```
 src/
 ├── data/
-│   ├── geometry.js              # ⚠ GIS 推导的真实骨架：湖岸线/古城轮廓/河道/路网（勿手改）
-│   ├── city.js                  # 片区、地标、建成区掩膜、建筑/管线/人口生成器
+│   ├── cityPackage.js           # 城市包加载（VITE_CITY / CITY）+ 补默认值
+│   ├── cityFormat.js            # 城市包格式校验（平台与生成脚本共用）
+│   ├── city.js                  # 通用部分：几何工具、图层目录、建筑/管线/人口/监控点位生成器
 │   ├── seed.js                  # 业务数据种子（前后端共用）
 │   ├── workflow.js              # 事件处置状态机（前后端共用）
 │   ├── org.js                   # 处置部门、派单规则、时限（项目定制）
@@ -681,6 +696,14 @@ server/                          # 数据接入后端，见 docs/API.md
 │   └── assistant.js             # AI 助手：转发 Claude API、跑工具循环
 ├── db/schema.sql                # PostGIS 表结构与视图
 └── test/
+cities/                          # 城市包，见 docs/CITY-PACKAGE.md
+├── dongchangfu/                 # city.json（人工维护）+ geometry.json（脚本生成，勿手改）
+└── xihu/                        # 杭州市西湖区，脚本生成的验证样例
+scripts/
+├── build-city.js                # 城市包生成器：adcode → 区界、水系、路网、片区、地标
+├── city-builder/                # 坐标转换与投影、数据源（高德 / Overpass）、生成规则、JSON 格式化
+├── overture-extract.py          # 备用数据源：从 Overture Maps 按区县范围抽取
+└── test/                        # 生成器离线测试（合成夹具）
 deploy/                          # Dockerfile × 2 + nginx.conf
 docker-compose.yml
 ```

@@ -11,6 +11,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import * as THREE from 'three'
 
 import { useCityStore } from '@/composables/useCityStore.js'
+import { CITY } from '@/data/city.js'
 
 const { state, cameraGoal } = useCityStore()
 const ctx = useTresContext()
@@ -34,8 +35,9 @@ onMounted(() => {
   c.panSpeed = 0.7
   c.screenSpacePanning = false
   c.minDistance = 12
-  // 东昌府区真实辖域跨度约 40km（±400 单位），要能整个装进视野
-  c.maxDistance = 1100
+  // 全域视角（城市包 camera.overview）要能整个装进视野：东昌府区辖域约 40km，对应 1100
+  const ov = CITY.camera.overview
+  c.maxDistance = Math.max(1100, Math.hypot(...ov.pos.map((v, i) => v - ov.target[i])) * 0.95)
   // 不允许翻到地面以下，也不允许完全俯视（保留一点透视）
   c.maxPolarAngle = Math.PI * 0.475
   c.minPolarAngle = Math.PI * 0.06

@@ -31,7 +31,7 @@ const view = reactive({ x: -80, y: -110, w: 240, h: 170 })
 const unit = computed(() => view.w / px.value)
 
 const pts = (ring) => ring.map((p) => p.join(',')).join(' ')
-const boundary = BOUNDARY.length ? pts(BOUNDARY) : null
+const boundaries = BOUNDARY.map(pts)
 const lakes = WATER.areas.map((a) => pts(a.ring))
 // 护城河型岛屿（如古城）画成实心暖色块，普通小岛只画轮廓
 const moats = WATER.islands.filter((i) => i.outline === 'moat').map((i) => pts(i.ring))
@@ -180,7 +180,7 @@ const readout = computed(() => {
         :stroke-width="(r.major ? 1.6 : 0.9) * unit"
       />
       <!-- 水系 -->
-      <polygon v-if="boundary" :points="boundary" fill="none" stroke="#5fe0ff" stroke-opacity="0.35" stroke-dasharray="4 3" :stroke-width="1 * unit" />
+      <polygon v-for="(p, i) in boundaries" :key="'b' + i" :points="p" fill="none" stroke="#5fe0ff" stroke-opacity="0.35" stroke-dasharray="4 3" :stroke-width="1 * unit" />
       <polyline v-for="(r, i) in rivers" :key="'r' + i" :points="r.d" fill="none" stroke="#2ea7ff" stroke-opacity="0.8" :stroke-width="r.w * unit" />
       <polygon v-for="(p, i) in lakes" :key="'l' + i" :points="p" fill="#0b4a78" fill-opacity="0.75" stroke="#2ea7ff" :stroke-width="1 * unit" />
       <polygon v-for="(p, i) in moats" :key="'m' + i" :points="p" fill="#3a2a12" fill-opacity="0.85" stroke="#ffb454" :stroke-width="1 * unit" />

@@ -1,6 +1,13 @@
 import { reactive } from 'vue'
 
-import { DISTRICTS, DISTRICT_MAP, LANDMARKS, LAYERS, districtAt } from '@/data/city.js'
+import { CITY_PKG, DISTRICTS, DISTRICT_MAP, LANDMARKS, LAYERS, districtAt } from '@/data/city.js'
+
+// 城市包里地标的结构性字段（专门模型、hero、高德检索词、口头叫法）不在配置后台里编辑，
+// 合并配置后按 id 从城市包补回来，否则 hero 地标会退化成通用塔楼、也不再参与高德校准
+const PKG_FIELDS = ['model', 'hero', 'amapQuery', 'aliases']
+const PKG_LANDMARK = Object.fromEntries(
+  CITY_PKG.landmarks.map((l) => [l.id, Object.fromEntries(PKG_FIELDS.filter((k) => l[k] !== undefined).map((k) => [k, l[k]]))]),
+)
 import { KINDS, mergeKind } from '@/data/siteConfig.js'
 import { defaultsFor } from '@/data/siteDefaults.js'
 
@@ -36,6 +43,7 @@ function applyKind(kind, merged) {
   switch (kind) {
     case 'landmark': {
       const next = merged.map(({ _source, ...lm }) => ({
+        ...PKG_LANDMARK[lm.id],
         ...lm,
         district: lm.district || districtAt(lm.pos[0], lm.pos[1])?.id || null,
         height: lm.height ?? 0.4,

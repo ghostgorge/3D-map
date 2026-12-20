@@ -1,0 +1,545 @@
+{
+  "format": 1,
+  "id": "xihu",
+  "name": "西湖区",
+  "city": "杭州市",
+  "province": "浙江省",
+  "adcode": "330106",
+  "brand": {"title": "杭州 · 西湖区智慧城市三维可视化平台", "short": "杭州 · 西湖区", "en": "HANGZHOU XIHU DISTRICT · CITY DIGITAL TWIN"},
+  "origin": {"lng": 120.080026, "lat": 30.291191},
+  "metersPerUnit": 50,
+  "extent": 190,
+  "urbanRadius": 157,
+  "camera": {
+    "home": {"pos": [-0.6,286,402.8], "target": [-0.6,0,-0.6]},
+    "overview": {"pos": [18.5,545,854.3], "target": [18.5,0,168.8]}
+  },
+  "layerText": {
+    "terrain": "西湖、中河、九曲港真实岸线与城市地面网格",
+    "roads": "余杭塘路、莫干山路、天目山路等主次干道与长深高速",
+    "tourism": "中国湿地博物馆、武松墓、西湖靈隱寺等景区与客流热力"
+  },
+  "districts": [
+    {
+      "id": "south-2",
+      "name": "东岳新城",
+      "short": "东岳新城",
+      "color": "#4ea8ff",
+      "accent": "#00e5ff",
+      "center": [-0.5,78.6],
+      "focus": {"pos": [-0.5,60.6,161.4], "target": [-0.5,2,78.6]},
+      "bounds": {"minX": -50, "maxX": 42, "minZ": 33.2, "maxZ": 109.2},
+      "heightRange": [0.8,5.2],
+      "density": 0.7,
+      "style": "cbd",
+      "area": "6.2 km²",
+      "population": "5.5 万",
+      "intro": "东岳一带的新城组团，由 OSM 用地与路网自动划分（约 6.2 km²）。可在 city.json 中改写简介与指标。",
+      "metrics": [
+        {"label": "规上企业", "value": 481, "unit": "家", "max": 800},
+        {"label": "楼宇入驻率", "value": 85, "unit": "%", "max": 100},
+        {"label": "年产值", "value": 433, "unit": "亿元", "max": 600},
+        {"label": "研发投入", "value": 12, "unit": "亿元", "max": 30}
+      ],
+      "popBase": 12000,
+      "aliases": ["东岳","城南"]
+    },
+    {
+      "id": "south",
+      "name": "屏峰科教片区",
+      "short": "屏峰科教",
+      "color": "#39f0c3",
+      "accent": "#7dffb0",
+      "center": [-57.5,142.1],
+      "focus": {"pos": [-57.5,67.2,235.7], "target": [-57.5,2,142.1]},
+      "bounds": {"minX": -122, "maxX": -18, "minZ": 105.2, "maxZ": 185.2},
+      "heightRange": [0.5,2.2],
+      "density": 0.58,
+      "style": "campus",
+      "area": "6.7 km²",
+      "population": "6.1 万",
+      "intro": "屏峰一带的科教组团，由 OSM 用地与路网自动划分（约 6.7 km²）。可在 city.json 中改写简介与指标。",
+      "metrics": [
+        {"label": "在校师生", "value": 3.8, "unit": "万人", "max": 8},
+        {"label": "科研平台", "value": 30.8, "unit": "个", "max": 60},
+        {"label": "绿化覆盖率", "value": 46.1, "unit": "%", "max": 100},
+        {"label": "床位数", "value": 2817, "unit": "张", "max": 6000}
+      ],
+      "popBase": 15000,
+      "aliases": ["屏峰","城南"]
+    },
+    {
+      "id": "southeast",
+      "name": "竞舟新城",
+      "short": "竞舟新城",
+      "color": "#4ea8ff",
+      "accent": "#00e5ff",
+      "center": [43.1,23.1],
+      "focus": {"pos": [43.1,54,95.1], "target": [43.1,2,23.1]},
+      "bounds": {"minX": 2, "maxX": 82, "minZ": -14.8, "maxZ": 61.2},
+      "heightRange": [0.8,5.2],
+      "density": 0.7,
+      "style": "cbd",
+      "area": "10.9 km²",
+      "population": "9.7 万",
+      "intro": "竞舟一带的新城组团，由 OSM 用地与路网自动划分（约 10.9 km²）。可在 city.json 中改写简介与指标。",
+      "metrics": [
+        {"label": "规上企业", "value": 461, "unit": "家", "max": 800},
+        {"label": "楼宇入驻率", "value": 83.9, "unit": "%", "max": 100},
+        {"label": "年产值", "value": 343, "unit": "亿元", "max": 600},
+        {"label": "研发投入", "value": 10.5, "unit": "亿元", "max": 30}
+      ],
+      "popBase": 12000,
+      "aliases": ["竞舟","城东南"]
+    },
+    {
+      "id": "southeast-2",
+      "name": "花园亭滨水片区",
+      "short": "花园亭滨水",
+      "color": "#3fd0ff",
+      "accent": "#2ea7ff",
+      "center": [108.4,45.1],
+      "focus": {"pos": [108.4,82.6,163.9], "target": [108.4,2,45.1]},
+      "bounds": {"minX": 78, "maxX": 142, "minZ": -2.8, "maxZ": 129.2},
+      "heightRange": [0.3,1.6],
+      "density": 0.5,
+      "style": "resort",
+      "area": "10.9 km²",
+      "population": "4.3 万",
+      "intro": "花园亭一带的滨水休闲组团，由 OSM 用地与路网自动划分（约 10.9 km²）。可在 city.json 中改写简介与指标。",
+      "metrics": [
+        {"label": "水域面积", "value": 3.61, "unit": "km²", "max": 10},
+        {"label": "水质指数", "value": 102, "unit": "", "max": 100},
+        {"label": "滨水绿道", "value": 18, "unit": "km", "max": 40},
+        {"label": "年游客量", "value": 266, "unit": "万人次", "max": 600}
+      ],
+      "popBase": 6500,
+      "aliases": ["花园亭","城东南"]
+    },
+    {
+      "id": "north",
+      "name": "乾德商务区",
+      "short": "乾德商务",
+      "color": "#b48cff",
+      "accent": "#d0b0ff",
+      "center": [-11.4,-29.5],
+      "focus": {"pos": [-11.4,67.2,64.1], "target": [-11.4,2,-29.5]},
+      "bounds": {"minX": -54, "maxX": 38, "minZ": -78.8, "maxZ": 25.2},
+      "heightRange": [0.7,3.4],
+      "density": 0.68,
+      "style": "commercial",
+      "area": "16.5 km²",
+      "population": "19 万",
+      "intro": "乾德一带的老城商务组团，由 OSM 用地与路网自动划分（约 16.5 km²）。可在 city.json 中改写简介与指标。",
+      "metrics": [
+        {"label": "商业体量", "value": 296, "unit": "万㎡", "max": 400},
+        {"label": "日均客流", "value": 20, "unit": "万人次", "max": 30},
+        {"label": "写字楼租金", "value": 52.8, "unit": "元/㎡·月", "max": 100},
+        {"label": "夜经济指数", "value": 84, "unit": "", "max": 100}
+      ],
+      "popBase": 19000,
+      "aliases": ["乾德","城北"]
+    },
+    {
+      "id": "northwest",
+      "name": "绕城村新城",
+      "short": "绕城村新城",
+      "color": "#ff8a4c",
+      "accent": "#ff6b3d",
+      "center": [-54.9,-85.9],
+      "focus": {"pos": [-54.9,65,4.1], "target": [-54.9,2,-85.9]},
+      "bounds": {"minX": -102, "maxX": -2, "minZ": -130.8, "maxZ": -34.8},
+      "heightRange": [0.6,3],
+      "density": 0.6,
+      "style": "cbd",
+      "area": "20.2 km²",
+      "population": "17.9 万",
+      "intro": "绕城村一带的新城组团，由 OSM 用地与路网自动划分（约 20.2 km²）。可在 city.json 中改写简介与指标。",
+      "metrics": [
+        {"label": "规上企业", "value": 462, "unit": "家", "max": 800},
+        {"label": "楼宇入驻率", "value": 73.4, "unit": "%", "max": 100},
+        {"label": "年产值", "value": 430, "unit": "亿元", "max": 600},
+        {"label": "研发投入", "value": 13.4, "unit": "亿元", "max": 30}
+      ],
+      "popBase": 14500,
+      "aliases": ["绕城村","城西北"]
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm-01",
+      "name": "中国湿地博物馆",
+      "en": "",
+      "layer": "tourism",
+      "district": "south-2",
+      "pos": [17.9,59.7],
+      "height": 0.5,
+      "tag": "博物馆",
+      "desc": "中国湿地博物馆（博物馆）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "今日客流", "value": "9,118 人"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "中国湿地博物馆",
+      "hero": true
+    },
+    {
+      "id": "lm-02",
+      "name": "武松墓",
+      "en": "",
+      "layer": "tourism",
+      "district": "southeast-2",
+      "pos": [111.2,87.3],
+      "height": 0.45,
+      "tag": "文保单位",
+      "desc": "武松墓（文保单位）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "今日客流", "value": "9,177 人"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "武松墓"
+    },
+    {
+      "id": "lm-03",
+      "name": "浙江大学农学院大楼",
+      "en": "",
+      "layer": "buildings",
+      "district": "southeast",
+      "pos": [21.1,-13.5],
+      "height": 0.7,
+      "tag": "高校",
+      "desc": "浙江大学农学院大楼（高校）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "在线设备", "value": "7,774 台"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "浙江大学农学院大楼"
+    },
+    {
+      "id": "lm-04",
+      "name": "浙江工业大学",
+      "en": "",
+      "layer": "buildings",
+      "district": "south",
+      "pos": [-73.9,144],
+      "height": 0.7,
+      "tag": "高校",
+      "desc": "浙江工业大学（高校）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "在线设备", "value": "5,912 台"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "浙江工业大学"
+    },
+    {
+      "id": "lm-05",
+      "name": "浙江科技學院",
+      "en": "",
+      "layer": "buildings",
+      "district": "south",
+      "pos": [-92.5,163],
+      "height": 0.7,
+      "tag": "高校",
+      "desc": "浙江科技學院（高校）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "在线设备", "value": "7,381 台"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "浙江科技學院"
+    },
+    {
+      "id": "lm-06",
+      "name": "浙江财经大学文华校区",
+      "en": "",
+      "layer": "buildings",
+      "district": "southeast",
+      "pos": [60.1,10],
+      "height": 0.7,
+      "tag": "高校",
+      "desc": "浙江财经大学文华校区（高校）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "在线设备", "value": "2,119 台"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "浙江财经大学文华校区"
+    },
+    {
+      "id": "lm-07",
+      "name": "西湖靈隱寺",
+      "en": "",
+      "layer": "tourism",
+      "district": "southeast-2",
+      "pos": [99.6,43.6],
+      "height": 0.45,
+      "tag": "文保单位",
+      "desc": "西湖靈隱寺（文保单位）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "今日客流", "value": "2,389 人"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "西湖靈隱寺"
+    },
+    {
+      "id": "lm-08",
+      "name": "印象城",
+      "en": "",
+      "layer": "buildings",
+      "district": "southeast",
+      "pos": [35.3,-6.6],
+      "height": 1,
+      "tag": "商业综合体",
+      "desc": "印象城（商业综合体）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "在线设备", "value": "7,525 台"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "印象城"
+    },
+    {
+      "id": "lm-09",
+      "name": "同德医院",
+      "en": "",
+      "layer": "buildings",
+      "district": "southeast",
+      "pos": [77.5,15.1],
+      "height": 0.8,
+      "tag": "医疗",
+      "desc": "同德医院（医疗）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "在线设备", "value": "8,479 台"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "同德医院"
+    },
+    {
+      "id": "lm-10",
+      "name": "天目里",
+      "en": "",
+      "layer": "buildings",
+      "district": "southeast",
+      "pos": [46.6,59.8],
+      "height": 1,
+      "tag": "商业综合体",
+      "desc": "天目里（商业综合体）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "在线设备", "value": "8,468 台"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "天目里"
+    },
+    {
+      "id": "lm-11",
+      "name": "杭州市中医院",
+      "en": "",
+      "layer": "buildings",
+      "district": null,
+      "pos": [143,47.5],
+      "height": 0.8,
+      "tag": "医疗",
+      "desc": "杭州市中医院（医疗）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "在线设备", "value": "4,270 台"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "杭州市中医院"
+    },
+    {
+      "id": "lm-12",
+      "name": "中國茶葉博物館",
+      "en": "",
+      "layer": "tourism",
+      "district": null,
+      "pos": [65.3,158.5],
+      "height": 0.5,
+      "tag": "博物馆",
+      "desc": "中國茶葉博物館（博物馆）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "今日客流", "value": "1,480 人"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "中國茶葉博物館"
+    },
+    {
+      "id": "lm-13",
+      "name": "中天竺法净禅寺",
+      "en": "",
+      "layer": "tourism",
+      "district": null,
+      "pos": [43.2,127],
+      "height": 0.45,
+      "tag": "文保单位",
+      "desc": "中天竺法净禅寺（文保单位）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "今日客流", "value": "2,423 人"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "中天竺法净禅寺"
+    },
+    {
+      "id": "lm-14",
+      "name": "九曜閣",
+      "en": "",
+      "layer": "tourism",
+      "district": null,
+      "pos": [117.4,156.8],
+      "height": 0.45,
+      "tag": "文保单位",
+      "desc": "九曜閣（文保单位）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "今日客流", "value": "7,033 人"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "九曜閣"
+    },
+    {
+      "id": "lm-15",
+      "name": "印象西湖",
+      "en": "",
+      "layer": "tourism",
+      "district": "southeast-2",
+      "pos": [105.6,89.1],
+      "height": 0.35,
+      "tag": "城市公园",
+      "desc": "印象西湖（城市公园）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "今日客流", "value": "9,012 人"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "印象西湖"
+    },
+    {
+      "id": "lm-16",
+      "name": "城西休閒公園",
+      "en": "",
+      "layer": "tourism",
+      "district": "south-2",
+      "pos": [14.7,72.5],
+      "height": 0.35,
+      "tag": "城市公园",
+      "desc": "城西休閒公園（城市公园）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "今日客流", "value": "4,836 人"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "城西休閒公園"
+    },
+    {
+      "id": "lm-17",
+      "name": "杭州汽車西站",
+      "en": "",
+      "layer": "traffic",
+      "district": "south-2",
+      "pos": [21.9,67.4],
+      "height": 0.45,
+      "tag": "客运站",
+      "desc": "杭州汽車西站（客运站）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "今日客流", "value": "1,260 人"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "杭州汽車西站"
+    },
+    {
+      "id": "lm-18",
+      "name": "灵隐公交站",
+      "en": "",
+      "layer": "traffic",
+      "district": null,
+      "pos": [62.3,106.8],
+      "height": 0.45,
+      "tag": "客运站",
+      "desc": "灵隐公交站（客运站）。位置取自 OpenStreetMap，接入高德后按名称自动校准；简介与数据项可在 city.json 或配置后台修改。",
+      "metrics": [
+        {"label": "今日客流", "value": "9,581 人"},
+        {"label": "运行状态", "value": "正常"}
+      ],
+      "amapQuery": "灵隐公交站"
+    },
+    {
+      "id": "datacenter",
+      "name": "城市大数据中心",
+      "en": "City Data Center",
+      "layer": "network",
+      "district": "south-2",
+      "pos": [3.5,75.6],
+      "height": 0.9,
+      "tag": "城市大脑",
+      "desc": "平台演示节点：汇聚全域感知数据的城市运行中枢（没有对应的真实 POI，不参与高德校准）。",
+      "metrics": [
+        {"label": "接入设备", "value": "45,537 台"},
+        {"label": "日处理数据", "value": "35.9 TB"}
+      ]
+    }
+  ],
+  "urbanBlobs": [
+    {"name": "乾德商务区", "x": -11.4, "z": -29.5, "rx": 62.2, "rz": 68.1, "w": 1},
+    {"name": "屏峰科教片区", "x": -57.5, "z": 142.1, "rx": 62.5, "rz": 53.6, "w": 1},
+    {"name": "竞舟新城", "x": 43.1, "z": 23.1, "rx": 47.9, "rz": 47.5, "w": 1},
+    {"name": "绕城村新城", "x": -54.9, "z": -85.9, "rx": 67, "rz": 65.9, "w": 1},
+    {"name": "花园亭滨水片区", "x": 108.4, "z": 45.1, "rx": 41.2, "rz": 77.1, "w": 1},
+    {"name": "东岳新城", "x": -0.5, "z": 78.6, "rx": 59.3, "rz": 40.3, "w": 1},
+    {"name": "外围组团", "x": 77.5, "z": 158.2, "rx": 42.5, "rz": 23.6, "w": 0.55},
+    {"name": "外围组团", "x": 65.8, "z": 107, "rx": 22.9, "rz": 13.6, "w": 0.55}
+  ],
+  "extraRoads": [],
+  "art": {},
+  "demo": {
+    "metrics": {"population": 62.5, "vehicles": 10625},
+    "energyNodes": [
+      {"name": "东岳新城 110kV 变电站", "pos": [5.5,83.6], "load": 68, "cap": "110 kV"},
+      {"name": "屏峰科教 110kV 变电站", "pos": [-51.5,147.1], "load": 63, "cap": "110 kV"},
+      {"name": "竞舟新城 110kV 变电站", "pos": [49.1,28.1], "load": 83, "cap": "110 kV"},
+      {"name": "花园亭滨水 110kV 变电站", "pos": [114.4,50.1], "load": 68, "cap": "110 kV"},
+      {"name": "乾德商务 110kV 变电站", "pos": [-5.4,-24.5], "load": 81, "cap": "110 kV"}
+    ],
+    "envStations": [
+      {"name": "东岳新城站", "pos": [-3.5,80.6], "aqi": 52, "pm25": 20},
+      {"name": "屏峰科教站", "pos": [-60.5,144.1], "aqi": 77, "pm25": 47},
+      {"name": "竞舟新城站", "pos": [40.1,25.1], "aqi": 76, "pm25": 45},
+      {"name": "花园亭滨水站", "pos": [105.4,47.1], "aqi": 73, "pm25": 33},
+      {"name": "乾德商务站", "pos": [-14.4,-27.5], "aqi": 42, "pm25": 22},
+      {"name": "绕城村新城站", "pos": [-57.9,-83.9], "aqi": 51, "pm25": 33}
+    ],
+    "flylines": [
+      {"from": [-57.5,142.1], "to": [3.5,75.6], "label": "屏峰科教政务专网"},
+      {"from": [43.1,23.1], "to": [3.5,75.6], "label": "竞舟新城政务专网"},
+      {"from": [108.4,45.1], "to": [3.5,75.6], "label": "花园亭滨水政务专网"},
+      {"from": [-11.4,-29.5], "to": [3.5,75.6], "label": "乾德商务政务专网"},
+      {"from": [-54.9,-85.9], "to": [3.5,75.6], "label": "绕城村新城政务专网"}
+    ],
+    "odFlows": [
+      {"from": [-54.9,-85.9], "to": [-11.4,-29.5], "label": "绕城村新城 → 乾德商务", "volume": 4.9},
+      {"from": [-54.9,-85.9], "to": [108.4,45.1], "label": "绕城村新城 → 花园亭滨水", "volume": 5.8},
+      {"from": [43.1,23.1], "to": [-54.9,-85.9], "label": "竞舟新城 → 绕城村新城", "volume": 3.5},
+      {"from": [-54.9,-85.9], "to": [-57.5,142.1], "label": "绕城村新城 → 屏峰科教", "volume": 6},
+      {"from": [-54.9,-85.9], "to": [-0.5,78.6], "label": "绕城村新城 → 东岳新城", "volume": 6},
+      {"from": [108.4,45.1], "to": [-11.4,-29.5], "label": "花园亭滨水 → 乾德商务", "volume": 4.3},
+      {"from": [43.1,23.1], "to": [-11.4,-29.5], "label": "竞舟新城 → 乾德商务", "volume": 8.3},
+      {"from": [-57.5,142.1], "to": [-11.4,-29.5], "label": "屏峰科教 → 乾德商务", "volume": 5.7},
+      {"from": [-0.5,78.6], "to": [-11.4,-29.5], "label": "东岳新城 → 乾德商务", "volume": 6.1}
+    ],
+    "events": [
+      {"level": "info", "source": "traffic", "text": "荆长路信号配时已自动优化", "pos": [-105.3,-67.6]},
+      {"level": "warn", "source": "tourism", "text": "中国湿地博物馆瞬时客流接近承载上限 85%，已启动限流预案", "pos": [18.9,60.7]},
+      {"level": "info", "source": "tourism", "text": "中國茶葉博物館周边接驳车加密至 5 分钟一班", "pos": [66.3,159.5]},
+      {"level": "bad", "source": "security", "text": "荆长路 K3+200 监控点位离线", "pos": [-105.3,-67.6]},
+      {"level": "info", "source": "environment", "text": "西湖水质监测：Ⅲ 类，溶解氧正常", "pos": [87.8,119.5]},
+      {"level": "warn", "source": "environment", "text": "竞舟新城监测点 PM2.5 短时升高，已推送洒水作业", "pos": [43.7,23.8]},
+      {"level": "warn", "source": "energy", "text": "竞舟新城供热管网压力波动，运维已派单", "pos": [46.9,26.7]},
+      {"level": "info", "source": "network", "text": "东岳新城 5G 基站扩容完成，新增 12 个扇区", "pos": [-4.4,77.8]},
+      {"level": "info", "source": "medical", "text": "杭州市中医院周边急救车 3 台在途，平均响应 7.4 分钟", "pos": [144,48.5]},
+      {"level": "bad", "source": "traffic", "text": "文二西路发生轻微追尾，交警 6 分钟到场", "pos": [2.5,22.7]},
+      {"level": "info", "source": "traffic", "text": "灵隐公交站到发客流平稳，出租车蓄车区余位 64", "pos": [63.3,107.8]},
+      {"level": "info", "source": "security", "text": "乾德商务夜间巡防路线已更新，增派 2 组", "pos": [-8.2,-31.5]},
+      {"level": "info", "source": "energy", "text": "东岳新城光伏电站今日发电 12.6 MWh", "pos": [-1.5,75.7]},
+      {"level": "warn", "source": "12345", "text": "12345 热线：东岳新城居民反映夜间施工噪声", "pos": [1.8,75.6]},
+      {"level": "bad", "source": "environment", "text": "西湖排口在线监测 COD 超标，已通知生态环境部门", "pos": [87.8,119.5]},
+      {"level": "info", "source": "traffic", "text": "金家汇路早高峰通行效率提升 12%", "pos": [-42,-77.3]}
+    ]
+  },
+  "generated": {
+    "by": "scripts/build-city.js v1",
+    "at": "2026-12-20",
+    "note": "本文件由脚本生成初稿，之后人工维护（改名称、简介、指标、镜头都在这里）。重新生成只会覆盖 geometry.json。"
+  }
+}

@@ -4,3 +4,6 @@ dist/
 .env.*
 !.env.example
 *.log
+
+# 城市包生成脚本的原始数据缓存（scripts/build-city.js）
+cities/*/.cache/

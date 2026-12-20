@@ -57,7 +57,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <TresPerspectiveCamera :position="[0, 118, 168]" :fov="42" :near="0.5" :far="4000" />
+  <TresPerspectiveCamera :position="[0, 118, 168]" :fov="42" :near="0.5" :far="Math.max(4000, CITY.extent * 12)" />
   <CameraRig />
   <PickingController />
   <DistrictAnchors :key="'da' + site.rev.district" />

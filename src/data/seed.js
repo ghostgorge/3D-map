@@ -5,7 +5,7 @@
  * 所以「演示数据」只有这一份，前后端不会各说各话。
  *
  * 划分原则：
- *   · city.js / geometry.js 里的是**地理骨架**（水系、路网、片区、建筑白模），
+ *   · 城市包（cities/<id>/，经 city.js 读取）里的是**地理骨架**（水系、路网、片区、建筑白模），
  *     不随时间变化，仍由前端直接导入；
  *   · 这里的是**业务数据**（指标、站点读数、设备状态、事件），
  *     会变化，必须经过 DataSource 获取。
@@ -22,7 +22,7 @@ export const COLLECTIONS = ['energy', 'env', 'cameras', 'od', 'events']
 
 const pad = (n, w = 2) => String(n).padStart(w, '0')
 
-/** 顶部与右侧栏的全域指标 */
+/** 顶部与右侧栏的全域指标（演示初值；城市包 demo.metrics 可以覆盖其中任意项） */
 export function seedMetrics() {
   return {
     population: 128.4, // 常住人口，万人
@@ -35,6 +35,7 @@ export function seedMetrics() {
     energy: 4.72, // 今日综合能耗，万 kWh
     visitors: 3.81, // 景区实时客流，万人次
     disposalRate: 94.6, // 事件处置率 = 近 24 小时告警的办结比例，由数据层计算
+    ...CITY_PKG.demo.metrics,
   }
 }
 
