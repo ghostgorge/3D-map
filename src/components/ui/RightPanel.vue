@@ -9,10 +9,13 @@
 import { computed } from 'vue'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { useDataStore } from '@/composables/useDataStore.js'
+import { useIncidents } from '@/composables/useIncidents.js'
+import { isAlarm } from '@/data/workflow.js'
 import { buildingTotal } from '@/data/city.js'
 
 const { state, activeDistrictObj } = useCityStore()
 const { data } = useDataStore()
+const { openPanel, select } = useIncidents()
 
 const total = buildingTotal()
 
@@ -74,6 +77,7 @@ const feed = computed(() =>
       time: new Date(e.time).toLocaleTimeString('zh-CN', { hour12: false }),
       lv: LV[e.level] ?? '',
       text: e.text,
+      alarm: isAlarm(e),
     })),
 )
 </script>
@@ -163,10 +167,17 @@ const feed = computed(() =>
     <section class="panel">
       <div class="panel-title">
         城市运行事件流
+        <button class="panel-link" @click="openPanel('active')">处置中心 ›</button>
         <span class="en">LIVE EVENTS</span>
       </div>
       <div class="feed">
-        <div v-for="f in feed" :key="f.id" class="feed-item" :class="'lv-' + (f.lv || 'ok')">
+        <div
+          v-for="f in feed"
+          :key="f.id"
+          class="feed-item"
+          :class="['lv-' + (f.lv || 'ok'), { clickable: f.alarm }]"
+          @click="f.alarm && select(f.id)"
+        >
           <span class="tm2">{{ f.time }}</span>
           <span class="ct">{{ f.text }}</span>
         </div>

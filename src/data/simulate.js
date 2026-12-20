@@ -9,11 +9,21 @@
  *   { metrics: { ...字段补丁 }, upserts: { energy: [...], env: [...], cameras: [...], events: [...] } }
  *   upserts 里是**完整记录**，不是字段补丁。
  *
- * 注意：metrics.alarms 不在这里算。它等于未关闭告警数，由数据层在写入事件后统一重算，
- * 这样外部系统推送事件时也能得到一致的告警数。
+ * 注意：metrics.alarms / overdue / disposalRate 不在这里算，由数据层在写入事件后统一重算，
+ * 这样外部系统推送事件、值班员操作工单时都能得到一致的统计。
+ *
+ * 处置推进：模拟器会让「没人碰过」的告警沿标准路径慢慢往前走（派单 → 签收 → 提交 → 通过），
+ * 一旦值班员在界面上操作过某条告警（manual = true），模拟器就不再动它。
  */
 
+import { defaultDept, DEPT_MAP } from './org.js'
 import { EVENT_TEMPLATES, makeEvent } from './seed.js'
+import { applyAction, isActive } from './workflow.js'
+
+/** 每种状态下模拟器会执行的下一步 */
+const NEXT = { reported: 'dispatch', dispatched: 'accept', processing: 'submit', reviewing: 'approve' }
+/** 一步至少间隔多久（毫秒），避免一拍之内连跳几级 */
+const STEP_GAP_MS = 12_000
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
@@ -64,7 +74,7 @@ export function createSimulator({ rand = Math.random, now = Date.now } = {}) {
         makeEvent(
           online
             ? { level: 'info', source: 'security', text: `${c.road} ${c.id} 监控点位恢复在线` }
-            : { level: 'bad', source: 'security', text: `${c.road} ${c.id} 监控点位离线，已派单核查` },
+            : { level: 'bad', source: 'security', text: `${c.road} ${c.id} 监控点位离线` },
           now(),
           { ref: { collection: 'cameras', id: c.id }, pos: c.pos },
         ),
@@ -76,10 +86,25 @@ export function createSimulator({ rand = Math.random, now = Date.now } = {}) {
       add('events', makeEvent(EVENT_TEMPLATES[tplIndex++ % EVENT_TEMPLATES.length], now()))
     }
 
-    // 处置：一定概率关闭最早的一条未关闭告警
-    if (rand() < 0.22) {
-      const open = snap.events.find((e) => e.level !== 'info' && e.status === 'open')
-      if (open) add('events', { ...open, status: 'closed', closedAt: new Date(now()).toISOString() })
+    // 处置推进：每拍最多推进两条（各一步）。
+    // 处置速度要明显快于告警产生速度（约每 10 秒一条），否则未办结数会一直涨
+    const t = now()
+    const movable = snap.events.filter((x) => {
+      if (!isActive(x) || x.manual) return false
+      const last = x.history?.at(-1)?.at ?? x.time
+      return t - Date.parse(last) >= STEP_GAP_MS
+    })
+    for (const e of movable.slice(0, 2)) {
+      if (rand() < 0.6) {
+        const action = NEXT[e.status]
+        const dept = action === 'dispatch' ? defaultDept(e.source) : undefined
+        const actor = action === 'accept' || action === 'submit' ? (DEPT_MAP[e.dept]?.name ?? '处置部门') : '值班员'
+        try {
+          add('events', applyAction(e, action, { dept, actor, note: action === 'submit' ? '已到场处置完毕' : undefined, now: t }))
+        } catch {
+          // 外部系统写入了不规范的状态，跳过
+        }
+      }
     }
 
     return { metrics, upserts }

@@ -2,7 +2,7 @@
  * ws 数据源：首屏走 REST 快照，之后由 WebSocket 推送增量。
  * 每次（重）连上，服务端都会先推一份完整快照，所以断线期间丢的消息不需要补。
  */
-import { apiUrl, getJson } from './http.js'
+import { apiUrl, getJson, remoteAct } from './http.js'
 
 export function createWsSource({ base = '', minBackoff = 1000, maxBackoff = 15000 } = {}) {
   let ws = null
@@ -51,6 +51,8 @@ export function createWsSource({ base = '', minBackoff = 1000, maxBackoff = 1500
       }
       connect()
     },
+
+    act: remoteAct(base),
 
     stop() {
       stopped = true

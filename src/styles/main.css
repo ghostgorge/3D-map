@@ -1124,3 +1124,349 @@ body {
     grid-template-columns: 270px 1fr 270px;
   }
 }
+
+/* ---------------- 事件处置中心 ---------------- */
+.inc-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.inc-x {
+  margin-left: 8px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--txt-dim);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.inc-x:hover {
+  color: #fff;
+  border-color: var(--cy);
+}
+.inc-sum {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.inc-sum > div {
+  padding: 7px 9px;
+  background: rgba(0, 80, 130, 0.18);
+  border-top: 1px solid var(--cy-dim);
+}
+.inc-sum b {
+  display: block;
+  font-family: var(--num-font);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--cy);
+}
+.inc-sum b i {
+  font-style: normal;
+  font-size: 11px;
+  margin-left: 2px;
+}
+.inc-sum span {
+  font-size: 10px;
+  color: var(--txt-dim);
+}
+.inc-sum .bad {
+  border-top-color: var(--red);
+}
+.inc-sum .bad b {
+  color: var(--red);
+}
+.inc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.inc-tabs button {
+  padding: 3px 7px;
+  font-size: 10.5px;
+  color: var(--txt-dim);
+  background: rgba(0, 60, 100, 0.16);
+  border: 1px solid var(--line-soft);
+  cursor: pointer;
+  font-family: inherit;
+}
+.inc-tabs button em {
+  font-style: normal;
+  font-family: var(--num-font);
+  margin-left: 4px;
+  color: var(--cy-dim);
+}
+.inc-tabs button.on {
+  color: #fff;
+  border-color: var(--cy);
+  background: rgba(0, 120, 180, 0.28);
+}
+.inc-tabs button.on em {
+  color: var(--cy);
+}
+.inc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cy-dim) transparent;
+}
+.inc-empty {
+  padding: 30px 0;
+  text-align: center;
+  color: var(--txt-dim);
+  font-size: 11px;
+}
+.inc-item {
+  text-align: left;
+  padding: 7px 9px;
+  background: rgba(0, 60, 100, 0.14);
+  border: 0;
+  border-left: 2px solid var(--gold);
+  color: var(--txt);
+  font-family: inherit;
+  cursor: pointer;
+}
+.inc-item.lv-bad {
+  border-left-color: var(--red);
+}
+.inc-item.overdue {
+  background: rgba(255, 60, 90, 0.12);
+}
+.inc-item:hover {
+  background: rgba(0, 120, 180, 0.24);
+}
+.inc-text {
+  font-size: 11px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.inc-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--txt-dim);
+}
+.inc-meta.big {
+  margin: 6px 0 10px;
+  font-size: 11px;
+}
+.inc-meta .grow,
+.inc-timeline .grow {
+  flex: 1;
+}
+.inc-meta .chip {
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  font-size: 9.5px;
+  line-height: 15px;
+}
+.inc-meta .chip.bad {
+  color: var(--red);
+}
+.inc-meta .chip.warn {
+  color: var(--gold);
+}
+.warn-txt {
+  color: var(--red);
+}
+.inc-detail-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.inc-back {
+  padding: 3px 8px;
+  font-size: 10.5px;
+  color: var(--cy);
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  cursor: pointer;
+  font-family: inherit;
+}
+.inc-back:hover {
+  border-color: var(--cy);
+}
+.inc-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #fff;
+  padding-left: 8px;
+  border-left: 3px solid var(--gold);
+}
+.inc-title.lv-bad {
+  border-left-color: var(--red);
+}
+.inc-kv {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 10px;
+}
+.inc-kv .kv b {
+  font-family: var(--hud-font);
+  font-size: 12px;
+}
+.inc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.inc-btn {
+  padding: 5px 12px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(0, 150, 220, 0.5), rgba(0, 90, 150, 0.5));
+  border: 1px solid var(--cy);
+  cursor: pointer;
+  font-family: inherit;
+}
+.inc-btn:hover:not(:disabled) {
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.45);
+}
+.inc-btn.danger {
+  background: rgba(255, 92, 122, 0.16);
+  border-color: var(--red);
+  color: #ffc2cd;
+}
+.inc-btn.ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--txt-dim);
+}
+.inc-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.inc-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(0, 60, 100, 0.18);
+  border: 1px solid var(--line-soft);
+}
+.inc-form-title {
+  font-size: 11px;
+  color: var(--cy);
+}
+.inc-form select,
+.inc-form textarea {
+  width: 100%;
+  padding: 5px 7px;
+  font-size: 11px;
+  font-family: inherit;
+  color: var(--txt);
+  background: rgba(2, 12, 22, 0.9);
+  border: 1px solid var(--line);
+  outline: none;
+  resize: vertical;
+}
+.inc-form select:focus,
+.inc-form textarea:focus {
+  border-color: var(--cy);
+}
+.inc-form-btns {
+  display: flex;
+  gap: 6px;
+}
+.inc-error {
+  margin-bottom: 8px;
+  padding: 5px 8px;
+  font-size: 11px;
+  color: #ffc2cd;
+  background: rgba(255, 92, 122, 0.14);
+  border-left: 2px solid var(--red);
+}
+.inc-sub {
+  margin: 6px 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--txt-dim);
+}
+.inc-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+.inc-timeline li {
+  position: relative;
+  padding: 0 0 10px 4px;
+  font-size: 10.5px;
+}
+.inc-timeline li::before {
+  content: '';
+  position: absolute;
+  left: -16.5px;
+  top: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c, var(--cy));
+  box-shadow: 0 0 6px var(--c, var(--cy));
+}
+.inc-timeline .row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.inc-timeline b {
+  font-weight: 500;
+  color: #fff;
+}
+.inc-timeline .row span {
+  color: var(--txt-dim);
+}
+.inc-timeline .t {
+  font-family: var(--num-font);
+}
+.inc-timeline .note {
+  margin-top: 2px;
+  color: var(--txt-dim);
+  line-height: 1.5;
+}
+
+/* 可点击的告警入口 */
+.tm.clickable,
+.feed-item.clickable {
+  cursor: pointer;
+}
+.tm.clickable:hover {
+  border-top-color: var(--cy);
+}
+.feed-item.clickable:hover {
+  background: rgba(0, 120, 180, 0.24);
+}
+.panel-link {
+  margin-left: auto;
+  padding: 0;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--cy);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.panel-link + .en {
+  margin-left: 8px;
+}

@@ -163,6 +163,14 @@ export const LAYERS = [
     desc: '视频监控点位、覆盖视锥与警情雷达扫描',
   },
   {
+    id: 'incidents',
+    name: '事件处置',
+    icon: '⚠',
+    color: '#ff5c7a',
+    group: 'ops',
+    desc: '未办结告警的三维标记，颜色表示处置环节，点击进入工单',
+  },
+  {
     id: 'energy',
     name: '能源管网',
     icon: '⚡',

@@ -3,7 +3,7 @@
  * 适合只能提供 HTTP 接口、无法长连接的对接方（或网关不放行 WebSocket 的内网）。
  */
 import { applyMessage, diffSnapshots, emptySnapshot } from '@/data/protocol.js'
-import { apiUrl, getJson } from './http.js'
+import { apiUrl, getJson, remoteAct } from './http.js'
 
 export function createRestSource({ base = '', pollMs = 5000 } = {}) {
   let mirror = emptySnapshot()
@@ -48,6 +48,8 @@ export function createRestSource({ base = '', pollMs = 5000 } = {}) {
       }
       timer = setTimeout(poll, pollMs)
     },
+
+    act: remoteAct(base),
 
     stop() {
       stopped = true

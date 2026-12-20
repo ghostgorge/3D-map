@@ -87,6 +87,17 @@ function stop() {
   source?.stop()
 }
 
+/**
+ * 工单流转。成功后立即把服务端返回的记录写入本地，不等推送 ——
+ * rest 模式要等下一次轮询，界面不能卡在那里。推送随后到达时重复写入是幂等的。
+ */
+async function act(id, action, params = {}) {
+  if (!source?.act) throw new Error('当前数据源不支持工单操作')
+  const rec = await source.act(id, action, params)
+  apply({ type: 'upsert', collection: 'events', items: [rec] })
+  return rec
+}
+
 /** 按 id 取最新记录。拾取回调里用它，保证详情卡显示的是点击那一刻的读数 */
 function get(collection, id) {
   return data[collection]?.find((x) => x.id === id) ?? null
@@ -103,5 +114,5 @@ if (typeof window !== 'undefined') {
 }
 
 export function useDataStore() {
-  return { data, revs, members, status, bootstrap, start, stop, get, list }
+  return { data, revs, members, status, bootstrap, start, stop, get, list, act }
 }

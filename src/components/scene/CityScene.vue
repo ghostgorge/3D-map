@@ -30,6 +30,7 @@ import UndergroundLayer from './UndergroundLayer.vue'
 import PopulationLayer from './PopulationLayer.vue'
 import TrafficODLayer from './TrafficODLayer.vue'
 import EnergyHeatLayer from './EnergyHeatLayer.vue'
+import IncidentLayer from './IncidentLayer.vue'
 
 import { useCityStore } from '@/composables/useCityStore.js'
 import { useDataStore } from '@/composables/useDataStore.js'
@@ -79,6 +80,7 @@ onMounted(() => {
   <TrafficLayer v-if="state.layers.traffic" />
   <LandmarkLayer />
   <SecurityLayer v-if="state.layers.security" :key="'cam' + members.cameras" />
+  <IncidentLayer v-if="state.layers.incidents" />
   <EnergyLayer v-if="state.layers.energy" :key="'energy' + members.energy" />
   <EnvLayer v-if="state.layers.environment" :key="'env' + members.env" />
   <NetworkLayer v-if="state.layers.network" />

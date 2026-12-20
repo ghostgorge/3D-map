@@ -2,9 +2,11 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { useDataStore } from '@/composables/useDataStore.js'
+import { useIncidents } from '@/composables/useIncidents.js'
 
 const { state } = useCityStore()
 const { status } = useDataStore()
+const { openPanel } = useIncidents()
 
 /* 数据源状态：让现场一眼看出当前是模拟数据、实时数据，还是后端掉线后的兜底数据 */
 const STATE_TEXT = { idle: '未启动', loading: '加载中', live: '实时', reconnecting: '重连中', offline: '离线' }
@@ -37,7 +39,13 @@ const metrics = computed(() => {
     { k: '在途车辆', v: l.vehicles.toLocaleString('en-US'), u: '辆', cls: '' },
     { k: '路网拥堵指数', v: l.congestion.toFixed(2), u: '', cls: l.congestion > 2.2 ? 'bad' : l.congestion > 1.8 ? 'warn' : '' },
     { k: '空气质量', v: l.aqi, u: 'AQI', cls: l.aqi > 100 ? 'bad' : l.aqi > 75 ? 'warn' : '' },
-    { k: '实时告警', v: l.alarms, u: '起', cls: l.alarms > 10 ? 'bad' : l.alarms > 5 ? 'warn' : '' },
+    {
+      k: l.overdue ? `实时告警 · 超时 ${l.overdue}` : '实时告警',
+      v: l.alarms,
+      u: '起',
+      cls: l.overdue || l.alarms > 10 ? 'bad' : l.alarms > 5 ? 'warn' : '',
+      onClick: () => openPanel('active'),
+    },
     { k: '设备在线率', v: l.online.toFixed(1), u: '%', cls: l.online < 95 ? 'warn' : '' },
   ]
 })
@@ -51,7 +59,14 @@ const metrics = computed(() => {
     </div>
 
     <div class="top-metrics">
-      <div v-for="m in metrics" :key="m.k" class="tm" :class="m.cls">
+      <div
+        v-for="m in metrics"
+        :key="m.u || m.k"
+        class="tm"
+        :class="[m.cls, { clickable: m.onClick }]"
+        :title="m.onClick ? '打开事件处置中心' : undefined"
+        @click="m.onClick?.()"
+      >
         <div class="v">{{ m.v }}<small v-if="m.u">{{ m.u }}</small></div>
         <div class="k">{{ m.k }}</div>
       </div>

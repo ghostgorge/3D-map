@@ -12,6 +12,8 @@
  *   kind: string
  *   load(): Promise<Snapshot>           首屏完整快照，失败时抛错
  *   start({ onMessage, onStatus })      开始接收增量（见 src/data/protocol.js 的消息格式）
+ *   act(eventId, action, { dept, note, actor }): Promise<事件记录>
+ *                                       工单流转（见 src/data/workflow.js）；失败时抛错，message 可直接展示
  *   stop()
  *
  * 对接新的数据来源时，优先让它往后端的 ingest 接口推数据（见 docs/API.md）；

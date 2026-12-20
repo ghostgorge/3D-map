@@ -12,8 +12,9 @@
  */
 
 import { COLLECTIONS, seedMetrics } from './seed.js'
+import { isActive } from './workflow.js'
 
-/** 客户端只保留最近这么多条事件，避免长时间运行内存无限增长 */
+/** 客户端最多保留这么多条事件，避免长时间运行内存无限增长。未办结的告警不受此限制 */
 export const EVENT_KEEP = 200
 
 export function emptySnapshot() {
@@ -56,9 +57,7 @@ export function applyMessage(snap, msg) {
           added = true
         }
       }
-      if (msg.collection === 'events' && list.length > EVENT_KEEP) {
-        list.splice(0, list.length - EVENT_KEEP)
-      }
+      if (msg.collection === 'events' && list.length > EVENT_KEEP) trimEvents(list)
       return added ? [msg.collection] : []
     }
     case 'remove': {
@@ -98,6 +97,19 @@ export function diffSnapshots(prev, next) {
     if (before.size && c !== 'events') out.push({ type: 'remove', collection: c, ids: [...before.keys()] })
   }
   return out
+}
+
+/** 从最旧的开始丢，但未办结的告警一条都不丢：工单面板要靠它们 */
+function trimEvents(list) {
+  let excess = list.length - EVENT_KEEP
+  const kept = list.filter((e) => {
+    if (excess > 0 && !isActive(e)) {
+      excess--
+      return false
+    }
+    return true
+  })
+  replaceAll(list, kept)
 }
 
 function sameIds(a, b) {

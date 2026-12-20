@@ -7,6 +7,7 @@ import CityScene from '@/components/scene/CityScene.vue'
 import TopBar from '@/components/ui/TopBar.vue'
 import LeftPanel from '@/components/ui/LeftPanel.vue'
 import RightPanel from '@/components/ui/RightPanel.vue'
+import IncidentPanel from '@/components/ui/IncidentPanel.vue'
 import BottomBar from '@/components/ui/BottomBar.vue'
 import DetailCard from '@/components/ui/DetailCard.vue'
 import HoverTip from '@/components/ui/HoverTip.vue'
@@ -16,8 +17,10 @@ import TunePanel from '@/components/ui/TunePanel.vue'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { useViewportGuard } from '@/composables/useViewportGuard.js'
 import { useDiagnostics } from '@/composables/useDiagnostics.js'
+import { useIncidents } from '@/composables/useIncidents.js'
 
 const { state, startFeed, stopFeed } = useCityStore()
+const { ui: incidentUi } = useIncidents()
 
 // 必须在 TresCanvas 外部运行：画布尺寸锁死在 0 时，
 // TresCanvas 连插槽都不会挂载，场景内部的补救代码根本没机会执行。
@@ -105,7 +108,9 @@ const gl = {
           左键<em>拖拽</em>旋转 · 滚轮<em>缩放</em> · 右键<em>平移</em> · 点击<em>片区标签或建筑</em>逐级下钻
         </div>
       </div>
-      <RightPanel class="side side-right" />
+      <!-- 处置中心打开时占用右侧栏 -->
+      <IncidentPanel v-if="incidentUi.open" class="side side-right" />
+      <RightPanel v-else class="side side-right" />
       <BottomBar />
       <DetailCard />
     </div>

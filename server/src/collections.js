@@ -9,6 +9,7 @@
  */
 import { COLLECTIONS } from '../../src/data/seed.js'
 import { lngLatToScene, sceneToLngLat } from '../../src/gis/projection.js'
+import { STATUSES, deadlineFor, isAlarm, normalizeStatus } from '../../src/data/workflow.js'
 
 export { COLLECTIONS }
 
@@ -41,7 +42,11 @@ const FIELDS = {
       level: { enum: ['info', 'warn', 'bad'] },
       source: { type: 'string' },
       text: { type: 'string', maxLength: 500 },
-      status: { enum: ['open', 'closed'] },
+      // open 为阶段 1 的旧值，等同 reported
+      status: { enum: [...STATUSES, 'open'] },
+      dept: { type: 'string' },
+      deadline: { type: 'string', format: 'date-time' },
+      history: { type: 'array', items: { type: 'object' } },
       pos: point,
       lnglat: point,
     },
@@ -78,7 +83,11 @@ export function normalize(col, item, now = new Date()) {
   if (col === 'events') {
     out.time ??= now.toISOString()
     out.source ??= 'external'
-    out.status ??= out.level === 'info' ? 'closed' : 'open'
+    out.status = normalizeStatus(out)
+    if (isAlarm(out)) {
+      out.deadline ??= deadlineFor(out)
+      out.history ??= [{ at: out.time, action: 'report', to: 'reported', actor: out.source }]
+    }
   }
   if (col === 'cameras') out.name ??= `监控点位 ${out.id}`
   return out

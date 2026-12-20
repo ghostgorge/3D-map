@@ -30,7 +30,7 @@ const state = reactive({
 })
 
 function defaultOn(id) {
-  return ['terrain', 'gis', 'roads', 'buildings', 'traffic', 'tourism'].includes(id)
+  return ['terrain', 'gis', 'roads', 'buildings', 'traffic', 'tourism', 'incidents'].includes(id)
 }
 
 /* ---------------- actions ---------------- */
@@ -116,6 +116,11 @@ const cameraGoal = computed(() => {
   // GIS 全域：把整个行政区装进视野（由 BottomBar 触发）
   if (state.level === 'gis') {
     return { pos: [-10, 700, 860], target: [-10, 0, -55] }
+  }
+  // 事件点位多在密集城区：拉高、拉远一些俯看，标记才不会被周围楼宇挡住
+  if (state.level === 'entity' && state.selected?.kind === 'incident' && state.selected.pos) {
+    const [x, z] = state.selected.pos
+    return { pos: [x + 20, 44, z + 32], target: [x, 3, z] }
   }
   if (state.level === 'entity' && state.selected?.pos) {
     const [x, z] = state.selected.pos

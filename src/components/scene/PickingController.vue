@@ -11,9 +11,11 @@ import { useLoop, useTresContext } from '@tresjs/core'
 
 import { useCityStore } from '@/composables/useCityStore.js'
 import { createPicker } from '@/composables/usePicking.js'
+import { useIncidents } from '@/composables/useIncidents.js'
 import { updateLabels } from '@/composables/useLabels.js'
 
 const { state, setHovered, enterDistrict, selectEntity } = useCityStore()
+const { select: selectIncident } = useIncidents()
 const ctx = useTresContext()
 const picker = shallowRef(null)
 
@@ -35,6 +37,8 @@ onMounted(() => {
       if (!hit) return
       if (hit.kind === 'district') {
         enterDistrict(hit.id)
+      } else if (hit.kind === 'incident') {
+        selectIncident(hit.id) // 打开处置中心并飞过去
       } else {
         selectEntity(hit)
       }

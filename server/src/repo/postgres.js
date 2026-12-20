@@ -46,12 +46,13 @@ export function createPostgresRepo({ connectionString, seed = true }) {
       const geom = geoJson(geometryOf(col, rec))
       if (col === 'events') {
         await q.query(
-          `INSERT INTO events (id, time, level, status, source, text, attrs, geom)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, ST_SetSRID(ST_GeomFromGeoJSON($8), 4326))
+          `INSERT INTO events (id, time, level, status, source, text, dept, deadline, closed_at, attrs, geom)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ST_SetSRID(ST_GeomFromGeoJSON($11), 4326))
            ON CONFLICT (id) DO UPDATE SET time = EXCLUDED.time, level = EXCLUDED.level,
              status = EXCLUDED.status, source = EXCLUDED.source, text = EXCLUDED.text,
+             dept = EXCLUDED.dept, deadline = EXCLUDED.deadline, closed_at = EXCLUDED.closed_at,
              attrs = EXCLUDED.attrs, geom = EXCLUDED.geom, updated_at = now()`,
-          [id, rec.time, rec.level, rec.status, rec.source, rec.text, attrs, geom],
+          [id, rec.time, rec.level, rec.status, rec.source, rec.text, rec.dept ?? null, rec.deadline ?? null, rec.closedAt ?? null, attrs, geom],
         )
       } else {
         await q.query(
@@ -119,12 +120,13 @@ export function createPostgresRepo({ connectionString, seed = true }) {
       return this.getMetrics()
     },
 
-    async list(col, { limit, level, status, since } = {}) {
+    async list(col, { limit, level, status, since, active } = {}) {
       if (col === 'events') {
         const where = []
         const args = []
         if (level) where.push(`level = $${args.push(level)}`)
-        if (status) where.push(`status = $${args.push(status)}`)
+        if (status) where.push(`status = ANY($${args.push(status.split(','))})`)
+        if (active) where.push(`level <> 'info' AND status <> 'closed'`)
         if (since) where.push(`time > $${args.push(since)}`)
         const lim = limit ? `LIMIT $${args.push(limit)}` : ''
         const { rows } = await pool.query(
@@ -166,11 +168,20 @@ export function createPostgresRepo({ connectionString, seed = true }) {
       return rows.map((r) => r.id)
     },
 
-    async countOpenAlarms() {
+    /** 与 workflow.js 的 alarmStats 口径一致 */
+    async alarmStats(now = Date.now()) {
       const { rows } = await pool.query(
-        `SELECT count(*)::int AS n FROM events WHERE level <> 'info' AND status = 'open'`,
+        `SELECT
+           count(*) FILTER (WHERE status <> 'closed')::int AS alarms,
+           count(*) FILTER (WHERE status <> 'closed' AND deadline < $1)::int AS overdue,
+           count(*) FILTER (WHERE time >= $1::timestamptz - interval '24 hours')::int AS recent,
+           count(*) FILTER (WHERE time >= $1::timestamptz - interval '24 hours' AND status = 'closed')::int AS recent_closed
+         FROM events WHERE level <> 'info'`,
+        [new Date(now).toISOString()],
       )
-      return rows[0].n
+      const r = rows[0]
+      const disposalRate = r.recent ? +((r.recent_closed / r.recent) * 100).toFixed(1) : 100
+      return { alarms: r.alarms, overdue: r.overdue, disposalRate }
     },
   }
 }

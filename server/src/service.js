@@ -1,41 +1,79 @@
 /**
- * 写入服务：所有写操作（ingest 接口、模拟器）都走这里，
- * 保证「写库 → 重算告警数 → 广播」这条链路只有一份实现。
+ * 写入服务：所有写操作（ingest 接口、工单流转、模拟器）都走这里，
+ * 保证「写库 → 重算告警统计 → 广播」这条链路只有一份实现。
  */
+import { applyAction, recordSync, WorkflowError } from '../../src/data/workflow.js'
+
+/** 由服务端维护的处置字段：外部整条替换（PUT）时没带，就沿用库里的值 */
+const WORKFLOW_FIELDS = ['history', 'dept', 'deadline', 'closedAt', 'manual']
+
 export function createService({ repo, hub, snapshotEvents }) {
-  async function refreshAlarms() {
-    const alarms = await repo.countOpenAlarms()
-    const metrics = await repo.patchMetrics({ alarms })
-    hub.broadcast({ type: 'metrics', data: { alarms } })
-    return metrics
+  let lastStats = null
+
+  /** 重算 alarms / overdue / disposalRate；有变化才广播 */
+  async function refreshStats() {
+    const stats = await repo.alarmStats()
+    const key = JSON.stringify(stats)
+    if (key !== lastStats) {
+      lastStats = key
+      await repo.patchMetrics(stats)
+      hub.broadcast({ type: 'metrics', data: stats })
+    }
+    return stats
+  }
+
+  /** 事件写入前：补回服务端字段，状态被外部改动时在时间线上补一条 sync */
+  async function prepareEvents(items) {
+    const out = []
+    for (const item of items) {
+      const prev = await repo.get('events', item.id)
+      if (!prev) {
+        out.push(item)
+        continue
+      }
+      const next = { ...item }
+      for (const k of WORKFLOW_FIELDS) if (next[k] === undefined && prev[k] !== undefined) next[k] = prev[k]
+      if (next.status === 'open') next.status = prev.status === 'closed' ? 'reported' : prev.status
+      out.push(recordSync(prev, next))
+    }
+    return out
   }
 
   return {
+    refreshStats,
+
     async snapshot() {
-      const [metrics, energy, env, cameras, od, events] = await Promise.all([
+      const [metrics, energy, env, cameras, od, recent, active] = await Promise.all([
         repo.getMetrics(),
         repo.list('energy'),
         repo.list('env'),
         repo.list('cameras'),
         repo.list('od'),
         repo.list('events', { limit: snapshotEvents }),
+        // 未办结的告警无论多早都要带上，工单面板靠它
+        repo.list('events', { active: true }),
       ])
+      const byId = new Map([...active, ...recent].map((e) => [e.id, e]))
+      const events = [...byId.values()].sort((a, b) => a.time.localeCompare(b.time))
       return { metrics, energy, env, cameras, od, events }
     },
 
     async patchMetrics(patch) {
-      // alarms 由事件推导，不接受外部直接写入，否则会和事件表对不上
-      const { alarms: _ignored, ...rest } = patch
+      // 告警统计由事件推导，不接受外部直接写入，否则会和事件表对不上
+      const { alarms: _a, overdue: _o, disposalRate: _d, ...rest } = patch
+      if (!Object.keys(rest).length) return repo.getMetrics()
       const metrics = await repo.patchMetrics(rest)
       hub.broadcast({ type: 'metrics', data: rest })
       return metrics
     },
 
-    async upsert(collection, items) {
+    async upsert(collection, items, { trusted = false } = {}) {
       if (!items.length) return []
-      const saved = await repo.upsert(collection, items)
+      // trusted：模拟器和工单流转产生的记录已经是完整的，不需要再补字段
+      const input = collection === 'events' && !trusted ? await prepareEvents(items) : items
+      const saved = await repo.upsert(collection, input)
       hub.broadcast({ type: 'upsert', collection, items: saved })
-      if (collection === 'events') await refreshAlarms()
+      if (collection === 'events') await refreshStats()
       return saved
     },
 
@@ -61,11 +99,23 @@ export function createService({ repo, hub, snapshotEvents }) {
       return { items, missing }
     },
 
+    /**
+     * 工单流转。非法流转抛 WorkflowError（路由层转成 409 / 400）。
+     * 人工操作过的告警打上 manual 标记，模拟器不再推进它。
+     */
+    async act(id, action, params) {
+      const cur = await repo.get('events', id)
+      if (!cur) throw new WorkflowError('not_found', `事件不存在：${id}`)
+      const next = { ...applyAction(cur, action, params), manual: true }
+      const [saved] = await this.upsert('events', [next], { trusted: true })
+      return saved
+    },
+
     async remove(collection, ids) {
       const removed = await repo.remove(collection, ids)
       if (removed.length) {
         hub.broadcast({ type: 'remove', collection, ids: removed })
-        if (collection === 'events') await refreshAlarms()
+        if (collection === 'events') await refreshStats()
       }
       return removed
     },

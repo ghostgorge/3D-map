@@ -14,7 +14,7 @@ export function startSimulator({ service, intervalMs, log }) {
     try {
       const snap = await service.snapshot()
       const { metrics, upserts } = sim.tick(snap)
-      for (const [col, items] of Object.entries(upserts)) await service.upsert(col, items)
+      for (const [col, items] of Object.entries(upserts)) await service.upsert(col, items, { trusted: true })
       await service.patchMetrics(metrics)
     } catch (e) {
       log.error({ err: e }, 'simulator tick failed')

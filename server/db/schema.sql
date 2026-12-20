@@ -17,20 +17,34 @@ CREATE TABLE IF NOT EXISTS features (
 );
 CREATE INDEX IF NOT EXISTS features_geom_idx ON features USING gist (geom);
 
--- 事件：告警与运行动态。warn / bad 且 status = open 的计入「实时告警」
+-- 事件：告警与运行动态。warn / bad 且未办结（status <> closed）的计入「实时告警」
+-- 处置流程见 src/data/workflow.js：reported → dispatched → processing → reviewing → closed
+-- 时间线（history）放在 attrs 里；dept / deadline / closed_at 单独成列，便于按部门、超时统计
 CREATE TABLE IF NOT EXISTS events (
   id          text        PRIMARY KEY,
   time        timestamptz NOT NULL,
   level       text        NOT NULL CHECK (level IN ('info', 'warn', 'bad')),
-  status      text        NOT NULL CHECK (status IN ('open', 'closed')),
+  status      text        NOT NULL,
   source      text        NOT NULL DEFAULT 'external',
   text        text        NOT NULL,
   attrs       jsonb       NOT NULL DEFAULT '{}',
   geom        geometry(Point, 4326),
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
+-- 阶段 2 迁移（可重复执行）：两态 open/closed → 五态处置流程
+ALTER TABLE events ADD COLUMN IF NOT EXISTS dept text;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS deadline timestamptz;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS closed_at timestamptz;
+ALTER TABLE events DROP CONSTRAINT IF EXISTS events_status_check;
+UPDATE events SET status = 'reported', attrs = jsonb_set(attrs, '{status}', '"reported"')
+  WHERE status = 'open';
+ALTER TABLE events ADD CONSTRAINT events_status_check
+  CHECK (status IN ('reported', 'dispatched', 'processing', 'reviewing', 'closed'));
+DROP INDEX IF EXISTS events_open_idx;
+
 CREATE INDEX IF NOT EXISTS events_time_idx ON events (time DESC);
-CREATE INDEX IF NOT EXISTS events_open_idx ON events (status, level) WHERE status = 'open';
+CREATE INDEX IF NOT EXISTS events_active_idx ON events (status, level) WHERE status <> 'closed';
+CREATE INDEX IF NOT EXISTS events_dept_idx ON events (dept, status);
 CREATE INDEX IF NOT EXISTS events_geom_idx ON events USING gist (geom);
 
 -- 指标
@@ -56,6 +70,11 @@ CREATE OR REPLACE VIEW v_env AS
 CREATE OR REPLACE VIEW v_cameras AS
   SELECT id, attrs->>'name' AS name, (attrs->>'online')::boolean AS online, attrs->>'type' AS type, attrs->>'road' AS road, geom, updated_at
   FROM features WHERE collection = 'cameras';
+CREATE OR REPLACE VIEW v_events AS
+  SELECT id, time, level, status, source, text, dept, deadline, closed_at,
+         (status <> 'closed' AND deadline < now()) AS overdue,
+         jsonb_array_length(COALESCE(attrs->'history', '[]')) AS steps, geom
+  FROM events;
 CREATE OR REPLACE VIEW v_od AS
   SELECT id, attrs->>'label' AS label, (attrs->>'volume')::numeric AS volume, geom, updated_at
   FROM features WHERE collection = 'od';
