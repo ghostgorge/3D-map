@@ -642,6 +642,29 @@ VITE_CITY=xihu npm run dev
 仓库里带了两个包：`dongchangfu`（东昌府区，人工精修）和 `xihu`（杭州市西湖区，脚本直接生成，用来验证）。
 格式规范、生成规则和对比结果见 [docs/CITY-PACKAGE.md](docs/CITY-PACKAGE.md)、[docs/REUSE.md](docs/REUSE.md) 第七节。生成器测试：`npm run test:city`。
 
+### 移动端巡查 H5 `/m`
+
+手机打开 `/m`，与大屏同一套账号和工单流程：
+
+- **工单**：处置员看本部门的待签收 / 处置中 / 待核查，签收、退回、**拍照回传**（提交办结时附现场照片和定位）；值班员还能派单、核查
+- **上报**：现场发现问题，照片 + 定位（GPS 或地图选点）+ 描述 → 进入「待派单」，指挥大屏实时出现
+- **弱网**：上报和回传先存进手机上的「待发送」队列，有网后自动按顺序重发，不会重复建单；后端连不上时显示上次同步的工单
+- 照片在手机上压缩并压上时间、人员、坐标水印；大屏事件处置中心的时间线里能看到照片和现场定位
+
+二维图用城市包矢量数据画（不依赖外网和瓦片）。浏览器只在 **HTTPS** 下允许定位，内网 http 访问时只能地图选点。接口见 [docs/API.md](docs/API.md) 第 13 节。
+
+### 离线 / 内网部署与信创
+
+运行时不依赖外网：高德和 Claude 都是可选增强，连不上时自动降级（GIS 回退城市包布局，AI 助手转离线模式）。
+
+```bash
+cp .env.example .env && scripts/offline-bundle.sh   # 在能上网的机器上打离线包（约 250 MB）
+./load.sh                                           # 在内网目标机上导入并启动
+```
+
+外网依赖清单、降级行为、离线瓦片（可选）、HTTPS 与端口见 [docs/DEPLOY-OFFLINE.md](docs/DEPLOY-OFFLINE.md)；
+国产 CPU（海光 / 鲲鹏 / 飞腾 / 龙芯）、麒麟 / UOS、PG 系国产数据库、国密与等保见 [docs/XINCHUANG.md](docs/XINCHUANG.md)。
+
 后端测试：`cd server && npm test`（内存仓库）；
 设置 `TEST_DATABASE_URL` 后会对 PostgreSQL 再跑一遍。**测试会清空该库，请使用单独的测试库。**
 
@@ -662,12 +685,15 @@ src/
 │   ├── siteConfig.js            # 配置后台：可配置字段、校验、默认值 + 覆盖项合并（前后端共用）
 │   ├── siteDefaults.js          # 从 city.js 取出的出厂默认值
 │   ├── assistant.js             # AI 助手：工具定义与执行、系统提示、离线指令解析（前后端共用）
+│   ├── patrol.js                # 移动端巡查：上报记录、照片校验规则（前后端共用）
 │   ├── simulate.js              # 模拟数据流（前后端共用）
 │   └── protocol.js              # 数据消息协议（前后端共用）
 ├── data-source/                 # mock / rest / ws 三种 DataSource + 登录、配置、助手接口
 ├── gis/
 │   ├── amap.js                  # 高德 JSAPI 加载 + DistrictSearch / PlaceSearch
 │   ├── projection.js            # GCJ-02 ⇄ 场景坐标、抽稀、多边形量算
+│   ├── coords.js                # WGS-84 ⇄ GCJ-02（手机定位、生成器、瓦片共用）
+│   ├── tiles.js                 # 可选的内网栅格瓦片底图
 │   ├── voronoi.js               # 栅格化泰森多边形近似
 │   └── useGisCity.js            # GIS 状态单例（含降级逻辑）
 ├── composables/
@@ -686,6 +712,7 @@ src/
 │   ├── scene/                   # 相机、拾取、后期、16 个场景组件
 │   ├── auth/                    # 登录页、改口令
 │   ├── admin/                   # 配置后台 /admin：配置页签、二维选点底图、用户、审计
+│   ├── mobile/                  # 移动端巡查 /m：工单、上报、拍照压缩、定位、待发送队列
 │   └── ui/                      # HUD
 └── styles/main.css
 server/                          # 数据接入后端，见 docs/API.md
@@ -693,7 +720,8 @@ server/                          # 数据接入后端，见 docs/API.md
 │   ├── auth/                    # 登录、会话、限流、口令哈希、审计
 │   ├── amapProxy.js             # 高德安全密钥代理
 │   ├── configRoutes.js          # 站点配置接口
-│   └── assistant.js             # AI 助手：转发 Claude API、跑工具循环
+│   ├── assistant.js             # AI 助手：转发 Claude API、跑工具循环（连不上时降级离线）
+│   └── patrolRoutes.js          # 巡查上报、照片上传 / 读取
 ├── db/schema.sql                # PostGIS 表结构与视图
 └── test/
 cities/                          # 城市包，见 docs/CITY-PACKAGE.md
@@ -703,6 +731,7 @@ scripts/
 ├── build-city.js                # 城市包生成器：adcode → 区界、水系、路网、片区、地标
 ├── city-builder/                # 坐标转换与投影、数据源（高德 / Overpass）、生成规则、JSON 格式化
 ├── overture-extract.py          # 备用数据源：从 Overture Maps 按区县范围抽取
+├── offline-bundle.sh            # 离线部署包：导出镜像 + load.sh
 └── test/                        # 生成器离线测试（合成夹具）
 deploy/                          # Dockerfile × 2 + nginx.conf
 docker-compose.yml

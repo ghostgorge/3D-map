@@ -522,6 +522,7 @@ mock 模式（不接后端）下，后台把配置存在浏览器 `localStorage`
 | `users` | 用户：角色、部门、scrypt 口令哈希、凭证版本号 |
 | `audit_log` | 审计日志（只追加） |
 | `site_config` | 配置后台的覆盖项（只存改过的部分，见第 8 节） |
+| `attachments` | 移动端巡查的现场照片（`bytea`），id = 内容 SHA-256 前 32 位；`event_id` 为空的 24 小时后清理，见第 13 节 |
 | `v_energy` `v_env` `v_cameras` `v_od` `v_events` | 字段展开后的视图，QGIS、帆软、Superset 等工具可以直接连。`v_events` 带 `overdue`（是否超时）和 `steps`（流转步数） |
 
 从阶段 1 升级时不需要手动迁移：服务启动时会把旧的 `open` 状态改成 `reported`，并补上新列。
@@ -557,7 +558,74 @@ mock 模式（不接后端）下，后台把配置存在浏览器 `localStorage`
 | `ASSISTANT_MODEL` | `claude-opus-5-5` | 助手使用的模型 |
 | `ASSISTANT_EFFORT` | `low` | 思考深度 `low` / `medium` / `high` |
 | `ASSISTANT_RATE_PER_MIN` | `12` | 每人每分钟最多提问次数 |
+| `ASSISTANT_FALLBACK` | `1` | Claude API 连不上 / 繁忙 / 故障时自动降级为离线模式（回复带 `degraded` 字段）；`0` = 直接报错。Key 无效、请求被拒不降级 |
 | `STATS_INTERVAL_MS` | `30000` | 多久重算一次告警统计，`0` = 不定时重算 |
 | `HOST` / `PORT` | `127.0.0.1` / `3100` | 容器里 `HOST` 要设为 `0.0.0.0`（镜像里已设好） |
 
 > 接入真实数据后把 `SIMULATE` 设为 `0`，否则模拟器会继续改动数据库里的数据。
+
+---
+
+## 13. 移动端巡查（`/m`）
+
+手机 H5 页面，与大屏共用账号和工单流程（第 6 节）：巡查员现场发现问题 → 上报（照片 + 定位 + 描述）→ 「待派单」→ 值班员派单 → 处置员签收 → 拍照回传（提交办结）→ 值班员核查。
+离线 / 内网部署、HTTPS 定位要求见 [DEPLOY-OFFLINE.md](DEPLOY-OFFLINE.md)。
+
+照片和业务请求分开发：先逐张 `POST /attachments` 拿到 id，再在上报或工单动作里带上 id 列表。弱网时一张失败只重传这一张。
+
+### `POST /api/v1/attachments`（登录）
+
+```jsonc
+// 请求：data 为 base64，可带 data:image/jpeg;base64, 前缀
+{ "data": "data:image/jpeg;base64,/9j/4AAQ..." }
+// 201
+{ "id": "eded7331f110b3186ce59b1d600fed2d", "mime": "image/jpeg", "size": 848522, "url": "/api/v1/attachments/eded…", "eventId": null, "uploadedBy": "u-…", "createdAt": "…" }
+```
+
+- 只接受 JPEG / PNG / WebP，**按文件头判断**，不看客户端声明的类型；单张 ≤ 2 MB（手机端已压缩到长边 1600 像素）。
+- id 是内容哈希：同一张照片重复上传返回同一个 id，不会多存。
+- 上传后 24 小时内没有被上报 / 回传引用的照片自动删除。
+
+### `GET /api/v1/attachments/{id}`（同读接口权限）
+
+返回图片本身，带 `X-Content-Type-Options: nosniff`、`Content-Security-Policy: default-src 'none'`，浏览器私有缓存一年（内容按哈希寻址，不会变）。
+
+### `POST /api/v1/events/report`（值班员 / 处置员 / 管理员）
+
+```jsonc
+{
+  "id": "patrol-mxvvhil4-k3f9a1",          // 手机端生成，patrol- 开头；重复提交幂等
+  "level": "warn",                          // warn（24 小时）| bad（2 小时）
+  "text": "井盖缺失：人行道东侧，已放置锥桶",
+  "lnglat": [115.98516, 36.45357],          // 事件位置（GCJ-02），或 pos（场景坐标）；都不给时用 location
+  "location": { "lnglat": [115.98516, 36.45357], "accuracy": 9, "by": "gps" },  // 上报人位置；by: gps | pick（地图选点）
+  "attachments": ["eded7331f110b3186ce59b1d600fed2d"]   // 最多 6 张
+}
+```
+
+- 201 返回事件记录：`source: "patrol"`、`status: "reported"`、`reporter: { id, name, dept }`，时间线第一步带照片和位置。大屏通过 WebSocket 实时收到。
+- **幂等**：同一个人重复提交同一个 `id` 返回 200 和已有记录（弱网下回包丢了再发不会重复建单）；别人用同一个 `id` 返回 409。
+- 领导账号 403；照片不存在、不是本人上传、已用于其他事件 → 400 `bad_attachment`。
+- 记审计 `incident.report`。
+
+### 工单动作带照片和位置
+
+第 6 节的 `POST /api/v1/events/{id}/actions` 增加两个可选字段，原样记到这一步的时间线上：
+
+```jsonc
+{
+  "action": "submit",
+  "note": "已加装临时盖板并设置围挡",
+  "attachments": ["…", "…"],
+  "location": { "lnglat": [115.9851, 36.4561], "accuracy": 6, "by": "gps" }
+}
+```
+
+照片校验规则同上报；校验不通过时整个动作不执行（工单状态不变）。审计 `detail.photos` 记照片张数。
+事件的全部照片 = 时间线各步 `attachments` 的并集（`src/data/patrol.js` 的 `eventAttachments`）。
+
+### 弱网重发（手机端行为，供对接参考）
+
+- 每次上报 / 回传先进「待发送」队列（localStorage），按顺序发：照片 → 业务请求；已传成功的照片记下 id，重试时跳过。
+- 无响应、超时、5xx、429：退避重试（5 秒起，最长 60 秒），联网事件立即重试；401：保留，重新登录后继续；其他 4xx：标为失败，由用户决定重试或放弃。
+- 动作重发收到 409 且事件最后一步正是本人的这个动作：说明上次其实已成功，视为成功。
