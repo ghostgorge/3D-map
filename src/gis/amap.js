@@ -6,6 +6,12 @@
  *
  * 凭据来自 .env，见 .env.example。没有配置 Key 时所有方法返回 null，
  * 上层会自动退回内置的程序化布局，页面照常可用。
+ *
+ * 安全密钥的两种模式：
+ *   代理模式（默认，推荐）：前端只有 Key，安全密钥放在后端 AMAP_SECURITY_CODE，
+ *     JSAPI 的请求经 /_AMapService 由后端附加密钥后转发（见 server/src/amapProxy.js）。
+ *     需要后端运行且已登录；纯 mock 模式下没有后端，GIS 图层会退回内置布局。
+ *   明文模式（仅本地调试）：设置了 VITE_AMAP_SECURITY_CODE 时沿用旧方式，密钥随前端代码下发。
  */
 
 const KEY = import.meta.env.VITE_AMAP_KEY?.trim() || ''
@@ -30,9 +36,12 @@ export function loadAmap() {
   loadPromise = new Promise((resolve) => {
     if (window.AMap) return resolve(window.AMap)
 
+    // JSAPI 2.0 要求安全配置在脚本加载前就位
     if (SECURITY_CODE) {
-      // JSAPI 2.0 要求安全密钥在加载前就位
+      console.warn('[GIS] 正在使用明文安全密钥（VITE_AMAP_SECURITY_CODE），任何访问者都能读到。正式环境请改用后端代理，见 docs/API.md')
       window._AMapSecurityConfig = { securityJsCode: SECURITY_CODE }
+    } else {
+      window._AMapSecurityConfig = { serviceHost: `${location.origin}/_AMapService` }
     }
 
     const script = document.createElement('script')

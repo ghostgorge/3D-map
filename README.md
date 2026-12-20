@@ -34,19 +34,22 @@ npm run dev
 要演示「真实数据接入」或多块大屏共享同一份实时数据时：
 
 ```bash
-# 终端 1：后端。不配数据库也能跑（内存仓库）
+# 终端 1：后端。不配数据库也能跑（内存仓库）。演示时在 .env 里打开 DEMO_USERS=1
 cd server && npm install && cp .env.example .env && npm run dev
 
 # 终端 2：前端，切到 WebSocket 数据源
 VITE_DATA_SOURCE=ws npm run dev
 ```
 
-顶栏右上角的标识显示当前数据源：`MOCK · 模拟数据` / `WS · 实时` / `WS · 离线 · 兜底数据`。
+接入后端后需要登录。`DEMO_USERS=1` 时登录页会列出演示账号（领导 / 值班员 / 两个部门的处置员），点一下即可进入；
+mock 模式没有后端，登录页直接点选角色。账号、角色和审计见 [docs/API.md](docs/API.md) 第 7 节。
+
+顶栏右上角的标识显示当前数据源：`MOCK · 模拟数据` / `WS · 实时` / `WS · 离线 · 兜底数据`；旁边是当前用户，点开可改口令、进系统管理、退出。
 
 一键部署（PostGIS + 后端 + nginx）：
 
 ```bash
-cp .env.example .env    # 填写 INGEST_TOKEN
+cp .env.example .env    # 填写 INGEST_TOKEN、JWT_SECRET、ADMIN_PASSWORD（以及可选的 AMAP_SECURITY_CODE）
 docker compose up -d --build
 # 打开 http://localhost:8080
 ```
@@ -59,11 +62,12 @@ docker compose up -d --build
 
 `.env` 里的 `VITE_AMAP_SECURITY_CODE`（安全密钥）**会随前端代码下发到浏览器**，
 任何访问者都能从网络面板里读到。这是 JSAPI 2.0 `securityJsCode` 模式的固有特性，
-只适合本地开发和内网演示。
+只适合不跑后端的本地调试。
 
-正式环境请在 [高德控制台](https://console.amap.com/) 把该 Key 改为 **「代理服务器」模式**，
-由后端转发请求，前端不再持有密钥。参考
-[官方说明](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)。
+**阶段 3 起已内置「代理服务器」模式**：把安全密钥配在后端的 `AMAP_SECURITY_CODE`，前端只留 `VITE_AMAP_KEY`，
+JSAPI 的请求经本站 `/_AMapService` 由后端附加密钥后转发（要求登录，防止被借道刷量）。
+docker compose 已按这种方式配置，前端镜像里不再有安全密钥。详见 [docs/API.md](docs/API.md) 第 7 节、
+[高德官方说明](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)。
 
 当前仓库中的密钥曾在聊天中明文出现过，**建议先到控制台轮换一次**。
 `.env` 已加入 `.gitignore`，不会入库（此前仓库里缺少 `.gitignore` 文件，现已补上）。
@@ -586,6 +590,20 @@ OSM 的环首尾点重复，`[...RING, RING[0]]` 会造出零长度线段和退�
 
 接口与字段见 [docs/API.md](docs/API.md) 第 6 节。多城市复用的分析见 [docs/REUSE.md](docs/REUSE.md)。
 
+### 登录、角色与审计
+
+| 角色 | 能做什么 |
+| --- | --- |
+| 领导 | 只读：大屏、事件、处置进度 |
+| 值班员 | 派单、无效结案、核查通过、驳回重办 |
+| 处置员 | 签收、退回、提交——**只限派给本部门的工单** |
+| 管理员 | 用户管理、审计日志、全部工单操作 |
+
+- 规则在 `src/data/roles.js`，前后端共用；界面只显示当前用户能做的动作（处置中心多一个「待我处理」页签），服务端再校验一遍。
+- 登录凭证放在 HttpOnly Cookie 里；改口令、改角色、停用会让旧凭证立即失效，已打开的大屏被踢回登录页。
+- 登录、每一次工单流转（包括被拒绝的尝试）、用户管理、后台系统写入都进审计日志，默认保留 180 天。
+- 管理员在右上角用户菜单 →「系统管理」里建用户、改角色、重置口令（一次性显示临时口令）、查审计。
+
 后端测试：`cd server && npm test`（内存仓库）；
 设置 `TEST_DATABASE_URL` 后会对 PostgreSQL 再跑一遍。**测试会清空该库，请使用单独的测试库。**
 
@@ -601,9 +619,10 @@ src/
 │   ├── seed.js                  # 业务数据种子（前后端共用）
 │   ├── workflow.js              # 事件处置状态机（前后端共用）
 │   ├── org.js                   # 处置部门、派单规则、时限（项目定制）
+│   ├── roles.js                 # 角色、权限、口令策略、演示账号（前后端共用）
 │   ├── simulate.js              # 模拟数据流（前后端共用）
 │   └── protocol.js              # 数据消息协议（前后端共用）
-├── data-source/                 # mock / rest / ws 三种 DataSource
+├── data-source/                 # mock / rest / ws 三种 DataSource + 登录接口 authApi
 ├── gis/
 │   ├── amap.js                  # 高德 JSAPI 加载 + DistrictSearch / PlaceSearch
 │   ├── projection.js            # GCJ-02 ⇄ 场景坐标、抽稀、多边形量算
@@ -611,6 +630,7 @@ src/
 │   └── useGisCity.js            # GIS 状态单例（含降级逻辑）
 ├── composables/
 │   ├── useCityStore.js          # 层级 / 图层 / 选中
+│   ├── useAuth.js               # 登录会话（mock 模式下本地模拟）
 │   ├── useDataStore.js          # 业务数据单例 + 数据源状态
 │   ├── useIncidents.js          # 事件处置中心的界面状态
 │   ├── usePicking.js            # 自建射线拾取（支持 InstancedMesh instanceId）
@@ -620,10 +640,13 @@ src/
 │   └── geo.js                   # 带状面、光墙、湖面挖洞、地标模型
 ├── components/
 │   ├── scene/                   # 相机、拾取、后期、16 个场景组件
+│   ├── auth/                    # 登录页、改口令、系统管理（用户 / 审计）
 │   └── ui/                      # HUD
 └── styles/main.css
 server/                          # 数据接入后端，见 docs/API.md
 ├── src/                         # app（路由）/ service（写入链路）/ repo（memory · postgres）/ hub（WebSocket）
+│   ├── auth/                    # 登录、会话、限流、口令哈希、审计
+│   └── amapProxy.js             # 高德安全密钥代理
 ├── db/schema.sql                # PostGIS 表结构与视图
 └── test/
 deploy/                          # Dockerfile × 2 + nginx.conf

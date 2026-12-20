@@ -3,7 +3,8 @@
  * 事件处置中心（占右侧栏位置）
  *   列表：按状态分页签，超时 / 紧急置顶
  *   详情：基本信息、可执行的流转动作、处置时间线
- * 可执行哪些动作由 workflow.js 决定；最终以服务端返回为准，非法操作会显示服务端的错误信息。
+ * 显示哪些动作 = workflow.js 的状态规则 ∩ roles.js 的角色规则；最终以服务端返回为准，
+ * 非法操作、越权操作会显示服务端的错误信息。
  */
 import { computed, reactive, watch } from 'vue'
 
@@ -11,11 +12,13 @@ import { useIncidents } from '@/composables/useIncidents.js'
 import { useDataStore } from '@/composables/useDataStore.js'
 import { ACTIONS, STATUSES, isOverdue } from '@/data/workflow.js'
 import { DEPARTMENTS, DEPT_MAP, defaultDept } from '@/data/org.js'
+import { ROLES } from '@/data/roles.js'
 
-const { ui, now, counts, list, selected, actions, STATUS_META, closePanel, select, flyTo, backToList, act } = useIncidents()
+const { ui, now, counts, list, selected, actions, actionHint, canWork, STATUS_META, closePanel, select, flyTo, backToList, act } = useIncidents()
 const { data } = useDataStore()
 
 const TABS = computed(() => [
+  ...(canWork.value ? [{ id: 'mine', label: '待我处理', n: counts.value.mine }] : []),
   { id: 'active', label: '未办结', n: counts.value.active },
   ...STATUSES.map((s) => ({ id: s, label: STATUS_META[s].label, n: counts.value[s] })),
 ])
@@ -131,6 +134,7 @@ const levelText = (lv) => (lv === 'bad' ? '紧急' : '一般')
             v-for="e in list"
             :key="e.id"
             class="inc-item"
+            :data-id="e.id"
             :class="['lv-' + e.level, { overdue: isOverdue(e, now) }]"
             @click="select(e.id)"
           >
@@ -213,6 +217,7 @@ const levelText = (lv) => (lv === 'bad' ? '紧急' : '一般')
             </div>
           </div>
         </div>
+        <div v-else-if="actionHint" class="inc-hint">{{ actionHint }}</div>
         <div v-if="ui.error" class="inc-error">{{ ui.error }}</div>
 
         <!-- 时间线 -->
@@ -221,7 +226,7 @@ const levelText = (lv) => (lv === 'bad' ? '紧急' : '一般')
           <li v-for="(h, i) in [...(selected.history ?? [])].reverse()" :key="i" :style="{ '--c': STATUS_META[h.to]?.color }">
             <div class="row">
               <b>{{ ACTION_LABEL[h.action] ?? h.action }}</b>
-              <span>{{ SOURCE[h.actor] ?? h.actor }}</span>
+              <span>{{ SOURCE[h.actor] ?? h.actor }}<template v-if="ROLES[h.role]"> · {{ ROLES[h.role].label }}</template></span>
               <span class="grow" />
               <span class="t">{{ fmtTime(h.at) }}</span>
             </div>

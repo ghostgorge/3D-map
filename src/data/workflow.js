@@ -76,9 +76,10 @@ export function isOverdue(e, now = Date.now()) {
 
 /**
  * 执行一个动作，返回新的事件记录（不修改入参）。
+ * 这里只校验流转是否合法；「这个人有没有权限」由 roles.js 的 denyReason 判断。
  * 非法流转抛 WorkflowError：code 为 unknown_action / not_alarm / bad_transition / missing_param / bad_dept。
  */
-export function applyAction(e, action, { dept, note, actor = '值班员', now = Date.now() } = {}) {
+export function applyAction(e, action, { dept, note, actor = '值班员', actorId, role, now = Date.now() } = {}) {
   const def = ACTIONS[action]
   if (!def) throw new WorkflowError('unknown_action', `未知动作：${action}`)
   if (!isAlarm(e)) throw new WorkflowError('not_alarm', '运行动态（info）不走处置流程')
@@ -98,7 +99,18 @@ export function applyAction(e, action, { dept, note, actor = '值班员', now = 
     status: def.to,
     history: [
       ...(e.history ?? []),
-      { at, action, from: e.status, to: def.to, actor, ...(dept && { dept }), ...(params.note && { note: params.note }) },
+      {
+        at,
+        action,
+        from: e.status,
+        to: def.to,
+        actor,
+        // 登录用户操作时由服务端填入，用于审计；模拟器和旧数据没有
+        ...(actorId && { actorId }),
+        ...(role && { role }),
+        ...(dept && { dept }),
+        ...(params.note && { note: params.note }),
+      },
     ],
   }
   if (action === 'dispatch') next.dept = dept

@@ -3,6 +3,7 @@ import { reactive, shallowReactive } from 'vue'
 import { COLLECTIONS, seedSnapshot } from '@/data/seed.js'
 import { applyMessage, emptySnapshot } from '@/data/protocol.js'
 import { DATA_CONFIG, createDataSource } from '@/data-source/index.js'
+import { isUnauthorized } from '@/data-source/http.js'
 
 /**
  * 业务数据的全局单例。
@@ -11,7 +12,7 @@ import { DATA_CONFIG, createDataSource } from '@/data-source/index.js'
  *   data.<collection>   记录数组（浅响应式：整条替换时触发，记录内部字段不追踪）
  *   revs.<collection>   任何变化都 +1 —— 图层 watch 它来原地刷新读数（颜色、高度）
  *   members.<collection> 有记录新增 / 删除时才 +1 —— CityScene 用它做图层的 :key 重建几何
- *   status              数据源连接状态，TopBar 显示
+ *   status              数据源连接状态，TopBar 显示；state = unauthorized 表示登录失效（Root 据此回到登录页）
  *
  * 为什么记录数组用 shallowReactive：
  * 监控点位有两百多条，深响应式会给每个字段建 Proxy，而三维图层只在
@@ -26,7 +27,7 @@ const members = reactive(Object.fromEntries(COLLECTIONS.map((c) => [c, 0])))
 
 const status = reactive({
   source: DATA_CONFIG.source,
-  state: 'idle', // idle | loading | live | reconnecting | offline
+  state: 'idle', // idle | loading | live | reconnecting | offline | unauthorized
   fallback: false, // true = 后端没连上，正在显示内置种子数据
   error: null,
   lastUpdate: 0,
@@ -59,6 +60,12 @@ async function bootstrap() {
     apply({ type: 'snapshot', data: snap })
     status.state = 'live'
   } catch (e) {
+    if (isUnauthorized(e)) {
+      // 不是后端故障，不用兜底数据：交给登录页
+      status.state = 'unauthorized'
+      status.error = '登录已失效'
+      return
+    }
     console.warn(`[data] ${source.kind} 首屏加载失败：${e.message}`)
     status.error = e.message
     status.state = 'offline'
@@ -71,6 +78,7 @@ async function bootstrap() {
 
 function start() {
   if (!source) throw new Error('useDataStore: 先 await bootstrap() 再 start()')
+  if (status.state === 'unauthorized') return
   source.start({
     onMessage: (msg) => {
       apply(msg)
@@ -88,12 +96,32 @@ function stop() {
 }
 
 /**
+ * 退出登录 / 登录失效时调用：停掉数据源并清空本地数据，下次 bootstrap() 重新拉取。
+ * 只清数据不动图层：Root 在登录页下面保留三维场景，避免重建 WebGL 上下文。
+ */
+function reset() {
+  source?.stop()
+  source = null
+  apply({ type: 'snapshot', data: emptySnapshot() })
+  Object.assign(status, { state: 'idle', fallback: false, error: null })
+}
+
+/**
  * 工单流转。成功后立即把服务端返回的记录写入本地，不等推送 ——
  * rest 模式要等下一次轮询，界面不能卡在那里。推送随后到达时重复写入是幂等的。
  */
-async function act(id, action, params = {}) {
+async function act(id, action, params = {}, user = null) {
   if (!source?.act) throw new Error('当前数据源不支持工单操作')
-  const rec = await source.act(id, action, params)
+  let rec
+  try {
+    rec = await source.act(id, action, params, user)
+  } catch (e) {
+    if (isUnauthorized(e)) {
+      source.stop()
+      status.state = 'unauthorized'
+    }
+    throw e
+  }
   apply({ type: 'upsert', collection: 'events', items: [rec] })
   return rec
 }
@@ -114,5 +142,5 @@ if (typeof window !== 'undefined') {
 }
 
 export function useDataStore() {
-  return { data, revs, members, status, bootstrap, start, stop, get, list, act }
+  return { data, revs, members, status, bootstrap, start, stop, reset, get, list, act }
 }

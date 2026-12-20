@@ -11,9 +11,8 @@ export const config = {
   // 1 = 服务端模拟数据流（演示用），0 = 只接收外部推送
   simulate: env.SIMULATE === '1',
   simulateMs: Number(env.SIMULATE_MS) || 1600,
-  // 工单流转接口是否也要求 INGEST_TOKEN。
-  // 0（默认）= 不要求，浏览器里的值班员可以直接操作 —— 阶段 3 加上登录后改由角色控制；
-  // 1 = 要求，只允许持令牌的后台系统流转（例如工单以 12345 系统为准时）
+  // 1 = 工单只允许持 INGEST_TOKEN 的后台系统流转，登录用户只能看（例如工单以 12345 系统为准时）。
+  // 0（默认）= 登录用户按角色操作
   actionsRequireToken: env.ACTIONS_REQUIRE_TOKEN === '1',
   // 多久重算一次告警统计（超时数会随时间变化，即使没有新事件），毫秒；0 = 不定时
   statsIntervalMs: env.STATS_INTERVAL_MS === undefined ? 30_000 : Number(env.STATS_INTERVAL_MS),
@@ -22,4 +21,26 @@ export const config = {
   // 快照里带多少条最近事件
   snapshotEvents: Number(env.SNAPSHOT_EVENTS) || 50,
   logLevel: env.LOG_LEVEL || 'info',
+
+  /* ---------------- 阶段 3：登录与权限 ---------------- */
+  // 签发登录凭证的密钥。不设置时每次启动随机生成（重启后所有人要重新登录），正式环境必须设置
+  jwtSecret: env.JWT_SECRET || '',
+  // 登录有效期（小时），默认一个班次
+  sessionHours: Number(env.SESSION_HOURS) || 12,
+  // 1 = 读接口（大屏数据、实时推送）不需要登录。只适合内网展示终端
+  publicRead: env.PUBLIC_READ === '1',
+  // 1 = 自动创建演示账号（口令见 docs/API.md）。正式环境不要开
+  demoUsers: env.DEMO_USERS === '1',
+  // 首次启动、库里还没有用户时创建的管理员口令；不设置则随机生成并打印到日志
+  adminPassword: env.ADMIN_PASSWORD || '',
+  // 部署在 nginx 等反向代理之后时设为 1，才能拿到真实客户端 IP 和协议（审计、Secure Cookie 依赖它）
+  trustProxy: env.TRUST_PROXY === '1',
+  // 登录 Cookie 的 Secure 标记：auto = HTTPS 访问时自动加上；1 = 总是；0 = 从不
+  cookieSecure: env.COOKIE_SECURE || 'auto',
+  // 审计日志保留天数。《网络安全法》要求网络日志留存不少于六个月
+  auditRetainDays: Number(env.AUDIT_RETAIN_DAYS) || 180,
+
+  /* ---------------- 高德安全密钥代理 ---------------- */
+  // 填写后，前端不再持有安全密钥，改走 /_AMapService 代理，由服务端附加 jscode
+  amapSecurityCode: env.AMAP_SECURITY_CODE || '',
 }

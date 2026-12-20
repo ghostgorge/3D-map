@@ -1,45 +1,34 @@
-/** 数据源共用的 HTTP 工具 */
+/**
+ * 数据源与登录共用的 HTTP 工具。
+ * 登录凭证是 HttpOnly Cookie，同源请求由浏览器自动带上；跨域部署（VITE_API_BASE 指向别的域名）
+ * 时用 credentials: 'include'，后端 CORS_ORIGIN 需列出前端地址。
+ */
 
 export class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 
-export async function getJson(url, { timeoutMs = 4000 } = {}) {
-  const ctrl = new AbortController()
-  const t = setTimeout(() => ctrl.abort(), timeoutMs)
-  try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json' } })
-    if (!res.ok) throw new HttpError(res.status, `${url} → HTTP ${res.status}`)
-    return await res.json()
-  } catch (e) {
-    if (e.name === 'AbortError') throw new Error(`${url} 超时（${timeoutMs}ms）`)
-    throw e
-  } finally {
-    clearTimeout(t)
-  }
-}
+/** 是否是「需要重新登录」的错误 */
+export const isUnauthorized = (e) => e?.status === 401
 
-/** 拼接 API 地址。base 为空时走同源（开发期由 Vite 代理到后端） */
-export function apiUrl(base, path) {
-  return `${(base || '').replace(/\/$/, '')}/api/v1${path}`
-}
-
-export async function postJson(url, body, { timeoutMs = 8000 } = {}) {
+export async function requestJson(url, { method = 'GET', body, timeoutMs = 8000 } = {}) {
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
     const res = await fetch(url, {
-      method: 'POST',
+      method,
       signal: ctrl.signal,
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(body),
+      credentials: 'include',
+      headers: { accept: 'application/json', ...(body !== undefined && { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
     })
     const data = await res.json().catch(() => ({}))
-    // 服务端的业务错误（如非法流转）带 message，直接给界面显示
-    if (!res.ok) throw new HttpError(res.status, data.message || `${url} → HTTP ${res.status}`)
+    // 服务端的业务错误（如非法流转、权限不足）带 message，直接给界面显示
+    if (!res.ok) throw new HttpError(res.status, data.message || `${url} → HTTP ${res.status}`, data.error)
     return data
   } catch (e) {
     if (e.name === 'AbortError') throw new Error(`${url} 超时（${timeoutMs}ms）`)
@@ -49,7 +38,15 @@ export async function postJson(url, body, { timeoutMs = 8000 } = {}) {
   }
 }
 
-/** rest / ws 共用：工单流转交给服务端裁决 */
+export const getJson = (url, { timeoutMs = 4000 } = {}) => requestJson(url, { timeoutMs })
+export const postJson = (url, body, opts = {}) => requestJson(url, { ...opts, method: 'POST', body })
+
+/** 拼接 API 地址。base 为空时走同源（开发期由 Vite 代理到后端） */
+export function apiUrl(base, path) {
+  return `${(base || '').replace(/\/$/, '')}/api/v1${path}`
+}
+
+/** rest / ws 共用：工单流转交给服务端裁决（操作人取自登录身份） */
 export function remoteAct(base) {
   return (id, action, params) =>
     postJson(apiUrl(base, `/events/${encodeURIComponent(id)}/actions`), { action, ...params })

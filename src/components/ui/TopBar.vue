@@ -3,10 +3,34 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { useDataStore } from '@/composables/useDataStore.js'
 import { useIncidents } from '@/composables/useIncidents.js'
+import { MOCK, useAuth } from '@/composables/useAuth.js'
+import { DEPT_MAP } from '@/data/org.js'
 
 const { state } = useCityStore()
 const { status } = useDataStore()
 const { openPanel } = useIncidents()
+const { session, role, isAdmin, logout } = useAuth()
+
+/* 当前用户菜单 */
+const menuOpen = ref(false)
+const who = computed(() => {
+  const u = session.user
+  if (!u) return null
+  return { name: u.name, sub: [role.value?.label, u.dept && DEPT_MAP[u.dept]?.name].filter(Boolean).join(' · ') }
+})
+function openDialog(d) {
+  menuOpen.value = false
+  session.dialog = d
+}
+function signOut() {
+  menuOpen.value = false
+  logout()
+}
+const closeMenu = (e) => {
+  if (!e.target.closest?.('.user-menu')) menuOpen.value = false
+}
+onMounted(() => window.addEventListener('pointerdown', closeMenu))
+onUnmounted(() => window.removeEventListener('pointerdown', closeMenu))
 
 /* 数据源状态：让现场一眼看出当前是模拟数据、实时数据，还是后端掉线后的兜底数据 */
 const STATE_TEXT = { idle: '未启动', loading: '加载中', live: '实时', reconnecting: '重连中', offline: '离线' }
@@ -76,6 +100,20 @@ const metrics = computed(() => {
       <div class="data-badge" :class="dataBadge.cls" :title="dataBadge.title">
         <i />{{ dataBadge.text }}
       </div>
+      <div v-if="who" class="user-menu" :class="{ open: menuOpen }">
+        <button class="user-chip" :title="role?.desc" @click="menuOpen = !menuOpen">
+          <b>{{ who.name }}</b><span>{{ who.sub }}</span>
+        </button>
+        <div v-if="menuOpen" class="user-drop">
+          <div class="user-drop-desc">{{ role?.desc }}</div>
+          <button v-if="!MOCK" @click="openDialog('password')">修改口令</button>
+          <button v-if="isAdmin" @click="openDialog('admin')">系统管理（用户 / 审计）</button>
+          <button class="danger" @click="signOut()">退出登录</button>
+        </div>
+      </div>
+      <button v-else-if="session.state === 'guest'" class="user-chip" @click="signOut()">
+        <b>访客</b><span>登录</span>
+      </button>
       <div class="clock">
         <div class="t">{{ time }}</div>
         <div class="d">{{ date }}</div>

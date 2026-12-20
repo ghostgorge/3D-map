@@ -3,6 +3,7 @@
  * 保证「写库 → 重算告警统计 → 广播」这条链路只有一份实现。
  */
 import { applyAction, recordSync, WorkflowError } from '../../src/data/workflow.js'
+import { denyReason } from '../../src/data/roles.js'
 
 /** 由服务端维护的处置字段：外部整条替换（PUT）时没带，就沿用库里的值 */
 const WORKFLOW_FIELDS = ['history', 'dept', 'deadline', 'closedAt', 'manual']
@@ -100,13 +101,22 @@ export function createService({ repo, hub, snapshotEvents }) {
     },
 
     /**
-     * 工单流转。非法流转抛 WorkflowError（路由层转成 409 / 400）。
+     * 工单流转。
+     *   actor：{ id, name, role }。role 为 system 时是持 INGEST_TOKEN 的后台系统，不做角色校验
+     * 无权限抛 WorkflowError('forbidden')，非法流转抛 bad_transition 等（路由层转成 403 / 409 / 400）。
      * 人工操作过的告警打上 manual 标记，模拟器不再推进它。
      */
-    async act(id, action, params) {
+    async act(id, action, params, actor) {
       const cur = await repo.get('events', id)
       if (!cur) throw new WorkflowError('not_found', `事件不存在：${id}`)
-      const next = { ...applyAction(cur, action, params), manual: true }
+      if (actor.role !== 'system') {
+        const reason = denyReason(actor, cur, action)
+        if (reason) throw new WorkflowError('forbidden', reason)
+      }
+      const next = {
+        ...applyAction(cur, action, { ...params, actor: actor.name, actorId: actor.id, role: actor.role }),
+        manual: true,
+      }
       const [saved] = await this.upsert('events', [next], { trusted: true })
       return saved
     },

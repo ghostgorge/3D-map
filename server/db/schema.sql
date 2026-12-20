@@ -78,3 +78,38 @@ CREATE OR REPLACE VIEW v_events AS
 CREATE OR REPLACE VIEW v_od AS
   SELECT id, attrs->>'label' AS label, (attrs->>'volume')::numeric AS volume, geom, updated_at
   FROM features WHERE collection = 'od';
+
+-- 阶段 3：用户与审计
+-- 口令用 scrypt 哈希保存（见 server/src/auth/password.js），不保存明文
+CREATE TABLE IF NOT EXISTS users (
+  id                    text        PRIMARY KEY,
+  username              text        NOT NULL,
+  name                  text        NOT NULL,
+  role                  text        NOT NULL CHECK (role IN ('leader', 'operator', 'handler', 'admin')),
+  dept                  text,
+  password_hash         text        NOT NULL,
+  disabled              boolean     NOT NULL DEFAULT false,
+  must_change_password  boolean     NOT NULL DEFAULT false,
+  -- 改口令、改角色、停用时 +1，让已签发的登录凭证立即失效
+  token_version         integer     NOT NULL DEFAULT 0,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  last_login_at         timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_idx ON users (lower(username));
+
+-- 审计日志：登录、用户管理、工单操作、外部数据写入。保留期由 AUDIT_RETAIN_DAYS 控制
+CREATE TABLE IF NOT EXISTS audit_log (
+  id          bigserial   PRIMARY KEY,
+  at          timestamptz NOT NULL DEFAULT now(),
+  actor_id    text,
+  actor_name  text,
+  role        text,
+  action      text        NOT NULL,
+  target      text,
+  ok          boolean     NOT NULL DEFAULT true,
+  ip          text,
+  detail      jsonb       NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS audit_at_idx ON audit_log (at DESC);
+CREATE INDEX IF NOT EXISTS audit_actor_idx ON audit_log (actor_id, at DESC);
+CREATE INDEX IF NOT EXISTS audit_action_idx ON audit_log (action, at DESC);

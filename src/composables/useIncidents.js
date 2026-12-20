@@ -2,19 +2,19 @@ import { computed, reactive, ref } from 'vue'
 
 import { useDataStore } from '@/composables/useDataStore.js'
 import { useCityStore } from '@/composables/useCityStore.js'
+import { useAuth } from '@/composables/useAuth.js'
 import { STATUSES, STATUS_META, availableActions, isAlarm, isOverdue } from '@/data/workflow.js'
+import { DEPT_MAP } from '@/data/org.js'
+import { ROLE_ACTIONS } from '@/data/roles.js'
 
 /**
  * 事件处置中心的界面状态（单例）。
  * 数据本身在 useDataStore 的 events 集合里，这里只管：面板开关、筛选、选中、操作中的状态。
  */
 
-/** 阶段 3 接入登录后改为当前用户 */
-export const ACTOR = '值班员（演示）'
-
 const ui = reactive({
   open: false,
-  tab: 'active', // active | <status>
+  tab: 'active', // active | mine | <status>
   selectedId: null,
   busy: false,
   error: null,
@@ -35,6 +35,12 @@ function stopTicker() {
 
 const { data, act: dataAct } = useDataStore()
 const city = useCityStore()
+const { session, can } = useAuth()
+
+/** 当前用户此刻能对这条事件做的动作（状态允许 且 角色允许） */
+const myActions = (e) => availableActions(e).filter((a) => can(e, a.id))
+/** 当前角色是否有任何工单权限（领导、访客没有） */
+const canWork = computed(() => !!ROLE_ACTIONS[session.user?.role]?.length)
 
 const alarms = computed(() => data.events.filter(isAlarm))
 
@@ -52,12 +58,15 @@ const counts = computed(() => {
     if (e.status !== 'closed') active++
     if (isOverdue(e, now.value)) overdue++
   }
-  return { ...c, active, overdue }
+  const mine = canWork.value ? alarms.value.filter((e) => myActions(e).length).length : 0
+  return { ...c, active, overdue, mine }
 })
 
 const list = computed(() => {
   const tab = ui.tab
-  const items = alarms.value.filter((e) => (tab === 'active' ? e.status !== 'closed' : e.status === tab))
+  const pick =
+    tab === 'active' ? (e) => e.status !== 'closed' : tab === 'mine' ? (e) => myActions(e).length > 0 : (e) => e.status === tab
+  const items = alarms.value.filter(pick)
   return items.sort((a, b) => rank(a) - rank(b) || b.time.localeCompare(a.time))
 })
 
@@ -65,7 +74,21 @@ const list = computed(() => {
 const markers = computed(() => alarms.value.filter((e) => e.status !== 'closed' && e.pos))
 
 const selected = computed(() => (ui.selectedId ? (data.events.find((e) => e.id === ui.selectedId) ?? null) : null))
-const actions = computed(() => (selected.value ? availableActions(selected.value) : []))
+const actions = computed(() => (selected.value ? myActions(selected.value) : []))
+
+/** 有可执行的流转、但当前用户不能做时，告诉他为什么、在等谁 */
+const actionHint = computed(() => {
+  const e = selected.value
+  if (!e || actions.value.length || !availableActions(e).length) return ''
+  const u = session.user
+  if (!u) return '只读浏览：登录后才能处置工单'
+  if (!canWork.value) return '当前账号为只读角色，可查看处置进度，不能操作工单'
+  const dept = DEPT_MAP[e.dept]?.name ?? e.dept
+  if (['dispatched', 'processing'].includes(e.status)) {
+    return u.role === 'handler' ? `该工单派给了「${dept}」，只有该部门的处置员可以操作` : `等待「${dept}」处置员${e.status === 'dispatched' ? '签收' : '处置并提交'}`
+  }
+  return e.status === 'reviewing' ? '等待指挥中心值班员核查' : '等待指挥中心值班员派单'
+})
 
 function openPanel(tab) {
   ui.open = true
@@ -106,7 +129,7 @@ async function act(action, params = {}) {
   ui.busy = true
   ui.error = null
   try {
-    await dataAct(ui.selectedId, action, { ...params, actor: ACTOR })
+    await dataAct(ui.selectedId, action, params, session.user)
     return true
   } catch (e) {
     ui.error = e.message
@@ -117,5 +140,5 @@ async function act(action, params = {}) {
 }
 
 export function useIncidents() {
-  return { ui, now, counts, list, markers, selected, actions, STATUS_META, openPanel, closePanel, select, flyTo, backToList, act }
+  return { ui, now, counts, list, markers, selected, actions, actionHint, canWork, STATUS_META, openPanel, closePanel, select, flyTo, backToList, act }
 }

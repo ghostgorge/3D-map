@@ -6,7 +6,7 @@
 - 基础路径：`/api/v1`
 - 数据格式：JSON，UTF-8
 - 时间：ISO 8601，UTC（如 `2026-12-20T08:00:00.000Z`）
-- 实现：`server/`（Fastify + PostgreSQL/PostGIS），契约测试见 `server/test/api.test.js`
+- 实现：`server/`（Fastify + PostgreSQL/PostGIS），契约测试见 `server/test/api.test.js`、`server/test/auth.test.js`
 
 ---
 
@@ -46,7 +46,14 @@
 
 ## 3. 鉴权
 
-- **读接口**：本阶段不鉴权（阶段 3 再加登录和角色）。
+两类调用方，两种凭证：
+
+| 调用方 | 凭证 | 能做什么 |
+| --- | --- | --- |
+| **人**（浏览器里的领导、值班员、处置员、管理员） | 登录后的 HttpOnly Cookie，见第 7 节 | 读接口、实时推送；按角色流转工单；管理员管用户、看审计 |
+| **后台系统**（物联网平台、12345 等） | `Authorization: Bearer <INGEST_TOKEN>` | 写接口（推数据）；工单流转（全部动作） |
+
+- **读接口**和 **WebSocket**：需要登录（`401`）。只在内网展示终端上可以设 `PUBLIC_READ=1` 免登录只读。
 - **写接口**（`PUT` / `PATCH` / `DELETE`）：请求头必须带
   ```
   Authorization: Bearer <INGEST_TOKEN>
@@ -56,7 +63,8 @@
 | 状态码 | 含义 |
 | --- | --- |
 | 400 | 请求体校验失败，`message` 说明哪个字段不对 |
-| 401 | 令牌缺失或错误 |
+| 401 | 令牌缺失或错误；读接口未登录 / 登录已失效 |
+| 403 | 已登录但角色不允许（`forbidden`），或必须先修改初始口令（`must_change_password`） |
 | 404 | 记录不存在 |
 | 503 | 服务端未配置 `INGEST_TOKEN`，写接口已关闭 |
 
@@ -123,7 +131,7 @@
 | `lnglat` / `pos` | [number, number] | | 有位置的告警会在三维场景里标点，点击可进入工单 |
 | `dept` | string | 只读* | 处置部门 id，派单时写入 |
 | `deadline` | string | 只读* | 处置时限，按 `level` 自动计算 |
-| `history` | array | 只读* | 处置时间线：`[{ at, action, from, to, actor, dept?, note? }]` |
+| `history` | array | 只读* | 处置时间线：`[{ at, action, from, to, actor, actorId?, role?, dept?, note? }]`。登录用户操作时带 `actorId` 和 `role` |
 | `closedAt` | string | 只读* | 办结时间 |
 | `manual` | boolean | 只读* | 值班员操作过；服务端模拟器不会再推进它 |
 
@@ -162,11 +170,11 @@
 
 ## 5. 接口
 
-### 读
+### 读（需要登录）
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/health` | 健康检查：`{ ok, repo, simulate, ingest, clients, time }` |
+| GET | `/health` | 健康检查（免登录）：`{ ok, repo, simulate, ingest, publicRead, amapProxy, clients, time }` |
 | GET | `/snapshot` | 完整快照：`{ metrics, energy, env, cameras, od, events }`。events = 最近 `SNAPSHOT_EVENTS` 条（默认 50）+ **全部未办结告警** |
 | GET | `/workflow` | 处置流程定义：状态、动作、部门、时限。外部系统和新前端可以据此生成界面 |
 | GET | `/metrics` | 指标 |
@@ -202,9 +210,13 @@ curl -X PUT $API/env -H "Authorization: Bearer $TOKEN" -H 'Content-Type: applica
 curl -X PUT $API/events -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"items":[{"id":"12345-20261220-0081","level":"warn","source":"12345","text":"柳园路占道经营投诉","lnglat":[115.981,36.447]}]}'
 
-# 在本平台流转：派单 → 签收 → 提交 → 核查通过
-curl -X POST $API/events/12345-20261220-0081/actions -H 'Content-Type: application/json' \
-  -d '{"action":"dispatch","dept":"urban-mgmt","actor":"值班员张三"}'
+# 后台系统直接流转（持令牌；actor 是写进时间线的操作人名称）
+curl -X POST $API/events/12345-20261220-0081/actions -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"action":"dispatch","dept":"urban-mgmt","actor":"12345 热线"}'
+
+# 以登录用户身份读数据（脚本里先登录拿 Cookie）
+curl -c cj -X POST $API/auth/login -H 'Content-Type: application/json' -d '{"username":"leader","password":"..."}'
+curl -b cj $API/snapshot
 
 # 或者：工单在 12345 系统里流转，只把结果同步过来（时间线上会记一条「外部同步」）
 curl -X PATCH $API/events -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
@@ -238,7 +250,7 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 ### `POST /api/v1/events/{id}/actions`
 
 ```json
-{ "action": "dispatch", "dept": "traffic-police", "note": "可选", "actor": "值班员张三" }
+{ "action": "dispatch", "dept": "traffic-police", "note": "可选" }
 ```
 
 返回流转后的完整事件记录，同时通过 WebSocket 推送给所有大屏。
@@ -247,20 +259,104 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 | --- | --- |
 | 200 | 成功 |
 | 400 | 缺少必填参数（`missing_param`）、部门不存在（`bad_dept`）、未知动作 |
+| 401 | 未登录 |
+| 403 | 角色不允许（`forbidden`，如领导点派单、城管的人签交警的单），或 `ACTIONS_REQUIRE_TOKEN=1` |
 | 404 | 事件不存在 |
 | 409 | 当前状态不允许该动作（`bad_transition`），或对 `info` 事件操作（`not_alarm`）。`message` 是可以直接展示的中文说明 |
 
-**鉴权**：默认不需要令牌（浏览器里的值班员直接操作），`actor` 由调用方填写、**未经校验**。
-阶段 3 加入登录后改由用户身份和角色决定。在此之前如果担心被随意操作，可以设置 `ACTIONS_REQUIRE_TOKEN=1`，
-此时只有持 `INGEST_TOKEN` 的后台系统能流转，适合「工单以 12345 等外部系统为准、本平台只展示」的部署方式。
+**谁能做什么**（`src/data/roles.js`，前后端共用，服务端裁决）：
+
+| 角色 | 可执行的动作 | 范围 |
+| --- | --- | --- |
+| `leader` 领导 | 无（只读） | 看大屏、事件和时间线 |
+| `operator` 值班员 | `dispatch` `dismiss` `approve` `reject` | 全部工单 |
+| `handler` 处置员 | `accept` `return` `submit` | **只限派给本部门的工单**（用户的 `dept` = 事件的 `dept`） |
+| `admin` 管理员 | 全部 | 全部工单（兜底） |
+| 后台系统（`INGEST_TOKEN`） | 全部 | 全部工单 |
+
+- 登录用户的操作人**一律取自登录身份**，请求体里的 `actor` 被忽略，不能冒名；只有后台系统可以用 `actor` 指定名称。
+- 每一次流转——包括被拒绝的尝试——都写进审计日志（第 7 节）。
+- `ACTIONS_REQUIRE_TOKEN=1`：只有后台系统能流转，所有登录用户只读。适合「工单以 12345 等外部系统为准、本平台只展示」的部署方式。
 
 **部门和时限**是项目定制数据，在 `src/data/org.js` 里配置（阶段 4 搬进配置后台）。状态机本身在 `src/data/workflow.js`，前端、后端、模拟器共用。
 
 ---
 
-## 7. 实时推送 `WS /api/v1/stream`
+## 7. 登录、角色与审计
+
+### 会话
+
+- 登录成功后服务端下发 Cookie `city_session`（JWT，`HttpOnly` + `SameSite=Strict`，HTTPS 下自动 `Secure`），前端拿不到令牌本身，XSS 也偷不走。
+- 有效期 `SESSION_HOURS`（默认 12 小时，一个班次）。到期后接口返回 401、WebSocket 以关闭码 **4001** 断开，前端回到登录页并提示「登录已失效」。
+- **立即吊销**：用户改口令、被管理员重置口令、改角色 / 部门、停用后，旧凭证马上失效（每个用户有一个凭证版本号，每次请求都核对），他已经打开的大屏会被 4001 踢下线。
+- **登录限流**：同一 IP + 用户名 15 分钟内失败 5 次，或同一用户名累计失败 10 次，锁定 15 分钟（`429`）。失败提示统一为「用户名或口令错误」，不泄露账号是否存在。
+- **口令**：scrypt 加盐哈希存储；至少 8 位、同时包含字母和数字、不能与用户名相同。管理员新建或重置的账号首次登录**必须改口令**，改之前只能访问 `/auth/me`、`/auth/password`、`/auth/logout`（其他接口返回 `403 must_change_password`）。
+
+### 首次部署
+
+库里没有任何用户时，服务端自动创建管理员 `admin`：
+
+- 设置了 `ADMIN_PASSWORD`：用它作口令；
+- 没设置：随机生成口令，**只在启动日志里打印一次**，首次登录须修改。
+
+`DEMO_USERS=1` 时另外创建演示账号（口令统一为 `Demo1234`，管理员 `admin` 在没设 `ADMIN_PASSWORD` 时也是这个口令）。**正式环境不要开。**
+
+| 用户名 | 姓名 | 角色 | 部门 |
+| --- | --- | --- | --- |
+| `admin` | 系统管理员 | 管理员 | |
+| `leader` | 张局长 | 领导 | |
+| `operator` | 李值班 | 值班员 | |
+| `handler` | 王警官 | 处置员 | 交警大队 |
+| `handler2` | 赵队员 | 处置员 | 城管执法局 |
+
+### 接口
+
+| 方法 | 路径 | 谁 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/auth/config` | 任何人 | `{ demo, demoUsers, publicRead, roles }`，登录页用 |
+| POST | `/auth/login` | 任何人 | `{ username, password }` → `{ user }` 并下发 Cookie。用户名不区分大小写 |
+| POST | `/auth/logout` | 任何人 | 清除 Cookie |
+| GET | `/auth/me` | 登录用户 | `{ user, sessionExpiresAt }` |
+| POST | `/auth/password` | 登录用户 | `{ oldPassword, newPassword }`，成功后换发新 Cookie，其他设备上的登录失效 |
+| GET | `/users` | 管理员 | 用户列表（不含口令哈希） |
+| POST | `/users` | 管理员 | `{ username, name, role, dept?, password? }`。不给 `password` 时系统生成，**只在本次响应的 `initialPassword` 里出现一次** |
+| PATCH | `/users/{id}` | 管理员 | `{ name?, role?, dept?, disabled? }`。处置员必须有部门；不能停用自己或改自己的角色；系统至少保留一个可用的管理员（`409`） |
+| POST | `/users/{id}/reset-password` | 管理员 | → `{ password }` 一次性临时口令 |
+| GET | `/audit` | 管理员 | 审计日志，新的在前。参数：`limit`（≤500）、`beforeId`（翻页）、`actorId`、`action`（前缀匹配，如 `incident`）、`ok`、`since` |
+
+用户对象：`{ id, username, name, role, dept, disabled, mustChangePassword, lastLoginAt, createdAt }`。
+
+### 审计日志
+
+记录「谁、什么时候、从哪个 IP、做了什么、成功与否」：
+
+| `action` | 何时记录 |
+| --- | --- |
+| `auth.login` / `auth.logout` / `auth.password` | 登录（含失败原因：口令错误、账号不存在、已停用、已锁定）、退出、改口令 |
+| `user.create` / `user.update` / `user.reset_password` | 用户管理；`update` 的 `detail.changes` 带修改前后的值 |
+| `incident.<动作>` | 每一次工单流转，包括被拒绝的尝试；`detail` 带状态变化和派往部门 |
+| `ingest.put` / `ingest.patch` / `ingest.delete` | 后台系统的每次写入（含被拒绝的），`target` 是集合名 |
+
+保留 `AUDIT_RETAIN_DAYS` 天（默认 180 天，满足《网络安全法》网络日志留存不少于六个月的要求），每 6 小时清理一次。
+表 `audit_log` 只追加，`detail` 为 jsonb，可以直接用 SQL 出报表。部署在 nginx 后面时要设 `TRUST_PROXY=1`，否则记下的 IP 全是 nginx 的。
+
+### 高德安全密钥代理
+
+高德 JSAPI 2.0 的「安全密钥」如果写在前端（`VITE_AMAP_SECURITY_CODE`），任何访问者打开开发者工具就能拿到，配合 Key 盗刷你的配额。正式环境改用代理：
+
+1. 在服务端设置 `AMAP_SECURITY_CODE=<安全密钥>`，前端**不要**设置 `VITE_AMAP_SECURITY_CODE`（只保留 `VITE_AMAP_KEY`）；
+2. 前端自动设置 `window._AMapSecurityConfig = { serviceHost: '<本站>/_AMapService' }`，JSAPI 的数据请求发到本站；
+3. 服务端在请求末尾附加 `jscode` 后转发给高德（路径映射与高德官方 nginx 示例一致），并且**要求登录**，防止别人借你的站点刷量。
+
+`deploy/nginx.conf` 和 Vite 开发服务器都已把 `/_AMapService/` 转给后端。`/health` 的 `amapProxy` 字段显示代理是否启用。
+
+---
+
+## 8. 实时推送 `WS /api/v1/stream`
 
 连上后服务端依次发送：
+
+握手时校验登录 Cookie（未登录直接拒绝）。登录到期或被吊销时服务端以关闭码 `4001` 断开，客户端应回到登录页而不是重连。
 
 1. `{ "type": "hello", "version": 1, "repo": "postgres" }`
 2. `{ "type": "snapshot", "data": { ...与 GET /snapshot 相同 } }`
@@ -278,7 +374,7 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 
 ---
 
-## 8. 数据库
+## 9. 数据库
 
 表结构见 `server/db/schema.sql`，服务启动时自动建表（可重复执行）。数据库为空时自动写入种子数据。
 
@@ -288,6 +384,8 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 | `events` | 事件。`dept` / `deadline` / `closed_at` 单独成列，便于按部门、超时统计；时间线在 `attrs->'history'` |
 | `metrics_current` | 指标当前值 |
 | `metrics_history` | 指标历史，每分钟一条，供后续做趋势图和报表 |
+| `users` | 用户：角色、部门、scrypt 口令哈希、凭证版本号 |
+| `audit_log` | 审计日志（只追加） |
 | `v_energy` `v_env` `v_cameras` `v_od` `v_events` | 字段展开后的视图，QGIS、帆软、Superset 等工具可以直接连。`v_events` 带 `overdue`（是否超时）和 `steps`（流转步数） |
 
 从阶段 1 升级时不需要手动迁移：服务启动时会把旧的 `open` 状态改成 `reported`，并补上新列。
@@ -296,7 +394,7 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 
 ---
 
-## 9. 服务端配置
+## 10. 服务端配置
 
 见 `server/.env.example`。
 
@@ -308,7 +406,16 @@ curl -X PATCH $API/metrics -H "Authorization: Bearer $TOKEN" -H 'Content-Type: a
 | `SIMULATE_MS` | `1600` | 模拟器多久跑一次，毫秒 |
 | `CORS_ORIGIN` | 空 | 前端与后端不同源时填写前端地址 |
 | `SNAPSHOT_EVENTS` | `50` | 快照里带多少条最近事件（未办结告警另外全部带上） |
-| `ACTIONS_REQUIRE_TOKEN` | `0` | `1` = 工单流转也需要 `INGEST_TOKEN`，见第 6 节 |
+| `ACTIONS_REQUIRE_TOKEN` | `0` | `1` = 工单只允许后台系统流转，登录用户只读，见第 6 节 |
+| `JWT_SECRET` | 随机 | 登录凭证签名密钥。不设时每次启动随机生成（重启后所有人重新登录）。**正式环境必须设置**，docker compose 里是必填 |
+| `SESSION_HOURS` | `12` | 登录有效期（小时） |
+| `ADMIN_PASSWORD` | 空 | 首次启动创建 `admin` 的口令；不设则随机生成并打印一次 |
+| `DEMO_USERS` | `0` | `1` = 创建演示账号，见第 7 节 |
+| `PUBLIC_READ` | `0` | `1` = 读接口和实时推送免登录（内网展示终端），工单操作仍要登录 |
+| `TRUST_PROXY` | `0` | 在 nginx 等反向代理之后设为 `1`，审计才能记到真实 IP、Cookie 才能按 HTTPS 加 `Secure`（compose 里已设） |
+| `COOKIE_SECURE` | `auto` | `auto` = HTTPS 访问时加 `Secure`；`1` 总是加；`0` 从不 |
+| `AUDIT_RETAIN_DAYS` | `180` | 审计日志保留天数 |
+| `AMAP_SECURITY_CODE` | 空 | 高德安全密钥，填写后启用 `/_AMapService` 代理，见第 7 节 |
 | `STATS_INTERVAL_MS` | `30000` | 多久重算一次告警统计，`0` = 不定时重算 |
 | `HOST` / `PORT` | `127.0.0.1` / `3100` | 容器里 `HOST` 要设为 `0.0.0.0`（镜像里已设好） |
 

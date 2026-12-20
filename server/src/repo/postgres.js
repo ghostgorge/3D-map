@@ -18,6 +18,33 @@ import { COLLECTIONS, geometryOf, normalize } from '../collections.js'
 const SCHEMA = new URL('../../db/schema.sql', import.meta.url)
 const HISTORY_EVERY_MS = 60_000
 
+/** 用户记录：库列名 ↔ 字段名 */
+const USER_COLS = {
+  name: 'name',
+  role: 'role',
+  dept: 'dept',
+  passwordHash: 'password_hash',
+  disabled: 'disabled',
+  mustChangePassword: 'must_change_password',
+  tokenVersion: 'token_version',
+  lastLoginAt: 'last_login_at',
+}
+function userRow(r) {
+  return {
+    id: r.id,
+    username: r.username,
+    name: r.name,
+    role: r.role,
+    dept: r.dept,
+    passwordHash: r.password_hash,
+    disabled: r.disabled,
+    mustChangePassword: r.must_change_password,
+    tokenVersion: r.token_version,
+    createdAt: r.created_at.toISOString(),
+    lastLoginAt: r.last_login_at?.toISOString() ?? null,
+  }
+}
+
 const geoJson = (g) => (g ? JSON.stringify({ type: g[0], coordinates: g[1] }) : null)
 
 export function createPostgresRepo({ connectionString, seed = true }) {
@@ -84,7 +111,7 @@ export function createPostgresRepo({ connectionString, seed = true }) {
 
     async init({ reset = false } = {}) {
       if (reset) {
-        await pool.query('DROP TABLE IF EXISTS features, events, metrics_current, metrics_history CASCADE')
+        await pool.query('DROP TABLE IF EXISTS features, events, metrics_current, metrics_history, users, audit_log CASCADE')
       }
       await pool.query(await readFile(SCHEMA, 'utf8'))
       const { rows } = await pool.query('SELECT count(*)::int AS n FROM metrics_current')
@@ -169,6 +196,88 @@ export function createPostgresRepo({ connectionString, seed = true }) {
     },
 
     /** 与 workflow.js 的 alarmStats 口径一致 */
+    /* ---------------- 用户 ---------------- */
+
+    async countUsers() {
+      const { rows } = await pool.query('SELECT count(*)::int AS n FROM users')
+      return rows[0].n
+    },
+    async listUsers() {
+      const { rows } = await pool.query('SELECT * FROM users ORDER BY created_at')
+      return rows.map(userRow)
+    },
+    async getUser(id) {
+      const { rows } = await pool.query('SELECT * FROM users WHERE id = $1', [id])
+      return rows[0] ? userRow(rows[0]) : null
+    },
+    async getUserByUsername(username) {
+      const { rows } = await pool.query('SELECT * FROM users WHERE lower(username) = lower($1)', [username])
+      return rows[0] ? userRow(rows[0]) : null
+    },
+    async createUser(u) {
+      try {
+        const { rows } = await pool.query(
+          `INSERT INTO users (id, username, name, role, dept, password_hash, must_change_password, disabled)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+          [u.id, u.username, u.name, u.role, u.dept ?? null, u.passwordHash, !!u.mustChangePassword, !!u.disabled],
+        )
+        return userRow(rows[0])
+      } catch (e) {
+        if (e.code === '23505') throw Object.assign(new Error('用户名已存在'), { code: 'conflict' })
+        throw e
+      }
+    },
+    async updateUser(id, patch) {
+      const sets = []
+      const args = [id]
+      for (const [k, col] of Object.entries(USER_COLS)) {
+        if (patch[k] !== undefined) sets.push(`${col} = $${args.push(patch[k])}`)
+      }
+      if (!sets.length) return this.getUser(id)
+      const { rows } = await pool.query(`UPDATE users SET ${sets.join(', ')} WHERE id = $1 RETURNING *`, args)
+      return rows[0] ? userRow(rows[0]) : null
+    },
+
+    /* ---------------- 审计 ---------------- */
+
+    async addAudit(e) {
+      await pool.query(
+        `INSERT INTO audit_log (actor_id, actor_name, role, action, target, ok, ip, detail)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [e.actorId ?? null, e.actorName ?? null, e.role ?? null, e.action, e.target ?? null, e.ok !== false, e.ip ?? null, e.detail ?? {}],
+      )
+    },
+    async listAudit({ limit = 100, beforeId, actorId, action, ok, since } = {}) {
+      const where = []
+      const args = []
+      if (beforeId) where.push(`id < $${args.push(beforeId)}`)
+      if (actorId) where.push(`actor_id = $${args.push(actorId)}`)
+      if (action) where.push(`(action = $${args.push(action)} OR action LIKE $${args.push(action + '.%')})`)
+      if (ok !== undefined) where.push(`ok = $${args.push(ok)}`)
+      if (since) where.push(`at >= $${args.push(since)}`)
+      const { rows } = await pool.query(
+        `SELECT * FROM audit_log ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+         ORDER BY id DESC LIMIT $${args.push(limit)}`,
+        args,
+      )
+      return rows.map((r) => ({
+        id: Number(r.id),
+        at: r.at.toISOString(),
+        actorId: r.actor_id,
+        actorName: r.actor_name,
+        role: r.role,
+        action: r.action,
+        target: r.target,
+        ok: r.ok,
+        ip: r.ip,
+        detail: r.detail,
+      }))
+    },
+    async purgeAudit(before) {
+      const { rowCount } = await pool.query('DELETE FROM audit_log WHERE at < $1', [before])
+      return rowCount
+    },
+
     async alarmStats(now = Date.now()) {
       const { rows } = await pool.query(
         `SELECT

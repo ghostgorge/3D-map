@@ -3,7 +3,8 @@
  * 行为与后端 SIMULATE=1 一致（共用 src/data/simulate.js）。
  */
 import { seedSnapshot } from '@/data/seed.js'
-import { alarmStats, applyAction } from '@/data/workflow.js'
+import { WorkflowError, alarmStats, applyAction } from '@/data/workflow.js'
+import { denyReason } from '@/data/roles.js'
 import { createSimulator } from '@/data/simulate.js'
 import { applyMessage } from '@/data/protocol.js'
 
@@ -46,11 +47,16 @@ export function createMockSource({ intervalMs = 1600 } = {}) {
       }, intervalMs)
     },
 
-    /** 工单流转：在本地执行，与服务端用同一个状态机 */
-    async act(id, action, params) {
+    /** 工单流转：在本地执行，与服务端用同一个状态机、同一套角色规则 */
+    async act(id, action, params, user) {
       const cur = mirror?.events.find((e) => e.id === id)
       if (!cur) throw new Error('事件不存在')
-      const next = { ...applyAction(cur, action, params), manual: true }
+      const deny = denyReason(user, cur, action)
+      if (deny) throw new WorkflowError('forbidden', deny)
+      const next = {
+        ...applyAction(cur, action, { ...params, actor: user.name, actorId: user.id, role: user.role }),
+        manual: true,
+      }
       for (const m of commit({ events: [next] })) emit?.(m)
       return next
     },

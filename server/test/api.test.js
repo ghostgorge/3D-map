@@ -8,21 +8,12 @@ import assert from 'node:assert/strict'
 import WebSocket from 'ws'
 
 import { buildApp } from '../src/app.js'
-import { createMemoryRepo } from '../src/repo/memory.js'
-import { createPostgresRepo } from '../src/repo/postgres.js'
+import { baseConfig as config, ingest as auth, login, targets, waitFor } from './helpers.js'
 
-const TOKEN = 'test-token'
-const auth = { authorization: `Bearer ${TOKEN}` }
-const config = { ingestToken: TOKEN, simulate: false, snapshotEvents: 50, corsOrigin: '', statsIntervalMs: 0 }
-
-const targets = [['memory', () => createMemoryRepo()]]
-if (process.env.TEST_DATABASE_URL) {
-  targets.push(['postgres', () => createPostgresRepo({ connectionString: process.env.TEST_DATABASE_URL })])
-}
-
-for (const [name, makeRepo] of targets) {
+// 角色权限的细节在 auth.test.js；这里的读操作和流转都用管理员身份
+for (const [name, makeRepo] of targets()) {
   describe(`API (${name})`, () => {
-    let app, repo, base
+    let app, repo, base, admin
 
     before(async () => {
       repo = makeRepo()
@@ -30,13 +21,16 @@ for (const [name, makeRepo] of targets) {
       app = await buildApp({ repo, config, logger: false })
       await app.listen({ port: 0, host: '127.0.0.1' })
       base = `127.0.0.1:${app.server.address().port}`
+      admin = await login(app, 'admin')
     })
     after(async () => {
       await app.close()
       await repo.close()
     })
 
-    const inject = (opts) => app.inject(opts)
+    // 没带 headers 的请求（读接口、流转）默认带管理员会话；带了令牌的是后台系统写入
+    const inject = (opts) => app.inject({ ...opts, headers: opts.headers ?? admin })
+    const stream = () => new WebSocket(`ws://${base}/api/v1/stream`, { headers: admin })
 
     test('health', async () => {
       const r = await inject({ url: '/api/v1/health' })
@@ -96,7 +90,7 @@ for (const [name, makeRepo] of targets) {
     })
 
     test('推送事件后告警数自动重算并通过 WebSocket 广播', async () => {
-      const ws = new WebSocket(`ws://${base}/api/v1/stream`)
+      const ws = stream()
       const msgs = []
       ws.on('message', (raw) => msgs.push(JSON.parse(raw)))
       await new Promise((ok) => ws.on('open', ok))
@@ -180,7 +174,9 @@ for (const [name, makeRepo] of targets) {
       assert.equal(e.status, 'closed')
       assert.ok(e.closedAt)
       assert.deepEqual(e.history.map((h) => h.action), ['report', 'dispatch', 'accept', 'submit', 'approve'])
-      assert.equal(e.history[1].actor, '张三')
+      assert.equal(e.history[1].actor, '系统管理员', '登录用户的操作人取自登录身份，请求里的 actor 被忽略')
+      assert.equal(e.history[1].role, 'admin')
+      assert.ok(e.history[1].actorId)
       assert.equal(e.history[3].note, '已清理现场')
 
       const m1 = await metrics()
@@ -227,7 +223,7 @@ for (const [name, makeRepo] of targets) {
 
     test('流转通过 WebSocket 广播', async () => {
       await newAlarm('wf-4')
-      const ws = new WebSocket(`ws://${base}/api/v1/stream`)
+      const ws = stream()
       const msgs = []
       ws.on('message', (raw) => msgs.push(JSON.parse(raw)))
       await new Promise((ok) => ws.on('open', ok))
@@ -254,18 +250,18 @@ for (const [name, makeRepo] of targets) {
     test('快照总是带上全部未办结告警', async () => {
       // 复用同一个仓库：Postgres 下另起仓库并 reset 会清掉其他用例的数据
       const small = await buildApp({ repo, config: { ...config, snapshotEvents: 2 }, logger: false })
-      const s = (await small.inject({ url: '/api/v1/snapshot' })).json()
-      const active = (await small.inject({ url: '/api/v1/events?active=true&limit=500' })).json().items
+      const s = (await small.inject({ url: '/api/v1/snapshot', headers: admin })).json()
+      const active = (await small.inject({ url: '/api/v1/events?active=true&limit=500', headers: admin })).json().items
       assert.ok(active.length > 2)
       for (const a of active) assert.ok(s.events.some((e) => e.id === a.id), a.id)
       await small.close()
     })
 
-    test('ACTIONS_REQUIRE_TOKEN=1 时流转需要令牌', async () => {
+    test('ACTIONS_REQUIRE_TOKEN=1 时流转需要令牌，登录用户也只能看', async () => {
       const locked = await buildApp({ repo, config: { ...config, actionsRequireToken: true }, logger: false })
-      const id = (await locked.inject({ url: '/api/v1/events?status=reported' })).json().items[0].id
+      const id = (await locked.inject({ url: '/api/v1/events?status=reported', headers: admin })).json().items[0].id
       const body = { action: 'dispatch', dept: 'power' }
-      assert.equal((await locked.inject({ method: 'POST', url: `/api/v1/events/${id}/actions`, payload: body })).statusCode, 401)
+      assert.equal((await locked.inject({ method: 'POST', url: `/api/v1/events/${id}/actions`, payload: body, headers: admin })).statusCode, 403)
       assert.equal((await locked.inject({ method: 'POST', url: `/api/v1/events/${id}/actions`, payload: body, headers: auth })).statusCode, 200)
       await locked.close()
     })
@@ -291,12 +287,4 @@ for (const [name, makeRepo] of targets) {
       assert.equal((await inject({ method: 'DELETE', url: '/api/v1/env/env-test', headers: auth })).statusCode, 404)
     })
   })
-}
-
-async function waitFor(fn, ms = 3000) {
-  const t0 = Date.now()
-  while (!fn()) {
-    if (Date.now() - t0 > ms) throw new Error('waitFor timeout')
-    await new Promise((r) => setTimeout(r, 20))
-  }
 }

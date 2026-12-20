@@ -12,8 +12,10 @@
  *   kind: string
  *   load(): Promise<Snapshot>           首屏完整快照，失败时抛错
  *   start({ onMessage, onStatus })      开始接收增量（见 src/data/protocol.js 的消息格式）
- *   act(eventId, action, { dept, note, actor }): Promise<事件记录>
- *                                       工单流转（见 src/data/workflow.js）；失败时抛错，message 可直接展示
+ *   act(eventId, action, { dept, note }, user): Promise<事件记录>
+ *                                       工单流转（见 src/data/workflow.js）；失败时抛错，message 可直接展示。
+ *                                       rest / ws 的操作人由服务端按登录 Cookie 认定，user 只给 mock 用
+ *   onStatus 的 state：live | reconnecting | offline | unauthorized（登录失效，数据源已自行停止）
  *   stop()
  *
  * 对接新的数据来源时，优先让它往后端的 ingest 接口推数据（见 docs/API.md）；

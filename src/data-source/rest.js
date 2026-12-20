@@ -3,7 +3,7 @@
  * 适合只能提供 HTTP 接口、无法长连接的对接方（或网关不放行 WebSocket 的内网）。
  */
 import { applyMessage, diffSnapshots, emptySnapshot } from '@/data/protocol.js'
-import { apiUrl, getJson, remoteAct } from './http.js'
+import { apiUrl, getJson, isUnauthorized, remoteAct } from './http.js'
 
 export function createRestSource({ base = '', pollMs = 5000 } = {}) {
   let mirror = emptySnapshot()
@@ -42,6 +42,11 @@ export function createRestSource({ base = '', pollMs = 5000 } = {}) {
           }
           onStatus?.({ state: 'live', error: null })
         } catch (e) {
+          if (isUnauthorized(e)) {
+            // 登录失效：停止轮询，交给登录页
+            stopped = true
+            return onStatus?.({ state: 'unauthorized', error: '登录已失效' })
+          }
           onStatus?.({ state: 'offline', error: e.message })
         }
         if (!stopped) timer = setTimeout(poll, pollMs)
