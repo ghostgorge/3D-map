@@ -17,6 +17,7 @@ export function createMemoryRepo({ seed = true } = {}) {
   let audit = []
   let auditSeq = 0
   const config = new Map() // `${kind}:${id}` -> 覆盖项
+  const files = new Map() // 附件 id -> { ...元数据, data: Buffer }
 
   function load(snap) {
     metrics = { ...snap.metrics }
@@ -38,6 +39,7 @@ export function createMemoryRepo({ seed = true } = {}) {
         users.clear()
         audit = []
         config.clear()
+        files.clear()
       }
     },
 
@@ -160,6 +162,31 @@ export function createMemoryRepo({ seed = true } = {}) {
     },
     async deleteConfig(kind, id) {
       return config.delete(`${kind}:${id}`)
+    },
+
+    /* ---------------- 附件（阶段 7，见 src/data/patrol.js） ---------------- */
+
+    async putAttachment({ id, mime, data, uploadedBy }) {
+      if (!files.has(id)) files.set(id, { id, mime, size: data.length, data, eventId: null, uploadedBy, createdAt: new Date().toISOString() })
+      const { data: _d, ...meta } = files.get(id)
+      return meta
+    },
+    async getAttachment(id, { withData = false } = {}) {
+      const f = files.get(id)
+      if (!f) return null
+      const { data, ...meta } = f
+      return withData ? { ...meta, data } : meta
+    },
+    async linkAttachments(ids, eventId) {
+      for (const id of ids) {
+        const f = files.get(id)
+        if (f && !f.eventId) f.eventId = eventId
+      }
+    },
+    async purgeAttachments(before) {
+      let n = 0
+      for (const [id, f] of files) if (!f.eventId && f.createdAt < before) files.delete(id) && n++
+      return n
     },
   }
 }

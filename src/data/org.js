@@ -30,6 +30,7 @@ export const SOURCE_NAMES = {
   network: '网络',
   medical: '医疗',
   '12345': '12345 热线',
+  patrol: '移动巡查',
   external: '外部系统',
 }
 
@@ -43,6 +44,7 @@ export const DEFAULT_ROUTE = {
   network: 'data-bureau',
   medical: 'health',
   '12345': 'urban-mgmt',
+  patrol: 'urban-mgmt', // 移动端巡查上报（阶段 7）
 }
 
 export function defaultDept(source) {

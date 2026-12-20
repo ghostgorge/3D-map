@@ -38,6 +38,13 @@ export const ROLE_ACTIONS = {
   admin: ['dispatch', 'dismiss', 'accept', 'return', 'submit', 'approve', 'reject'],
 }
 
+/**
+ * 能否在移动端「巡查上报」新事件（阶段 7）。领导只读，不上报。
+ * 上报后进入「待派单」，由值班员派单，和其他来源的告警走同一套流程。
+ */
+export const REPORT_ROLES = ['operator', 'handler', 'admin']
+export const canReport = (user) => !!user && REPORT_ROLES.includes(user.role)
+
 /** 处置员必须归属部门；其他角色的 dept 可空 */
 export const needsDept = (role) => role === 'handler'
 

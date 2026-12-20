@@ -127,3 +127,18 @@ CREATE TABLE IF NOT EXISTS site_config (
   updated_at  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (kind, id)
 );
+
+-- 阶段 7：移动端巡查的现场照片
+-- id = 内容 SHA-256 的前 32 位（同一张照片重复上传只存一份）。
+-- event_id 为空 = 已上传、还没随上报 / 回传提交（弱网时先传照片后提交），超过 24 小时自动清理
+CREATE TABLE IF NOT EXISTS attachments (
+  id           text        PRIMARY KEY,
+  mime         text        NOT NULL CHECK (mime IN ('image/jpeg', 'image/png', 'image/webp')),
+  size         integer     NOT NULL,
+  data         bytea       NOT NULL,
+  event_id     text,
+  uploaded_by  text        NOT NULL,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS attachments_event_idx ON attachments (event_id);
+CREATE INDEX IF NOT EXISTS attachments_orphan_idx ON attachments (created_at) WHERE event_id IS NULL;

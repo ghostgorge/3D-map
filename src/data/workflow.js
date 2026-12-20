@@ -78,8 +78,9 @@ export function isOverdue(e, now = Date.now()) {
  * 执行一个动作，返回新的事件记录（不修改入参）。
  * 这里只校验流转是否合法；「这个人有没有权限」由 roles.js 的 denyReason 判断。
  * 非法流转抛 WorkflowError：code 为 unknown_action / not_alarm / bad_transition / missing_param / bad_dept。
+ * attachments / location 原样记到这一步的时间线上（附件是否存在、归谁由服务端校验）。
  */
-export function applyAction(e, action, { dept, note, actor = '值班员', actorId, role, now = Date.now() } = {}) {
+export function applyAction(e, action, { dept, note, actor = '值班员', actorId, role, attachments, location, now = Date.now() } = {}) {
   const def = ACTIONS[action]
   if (!def) throw new WorkflowError('unknown_action', `未知动作：${action}`)
   if (!isAlarm(e)) throw new WorkflowError('not_alarm', '运行动态（info）不走处置流程')
@@ -110,6 +111,9 @@ export function applyAction(e, action, { dept, note, actor = '值班员', actorI
         ...(role && { role }),
         ...(dept && { dept }),
         ...(params.note && { note: params.note }),
+        // 移动端回传（阶段 7）：现场照片的附件 id、操作时的位置 { lnglat, accuracy? }
+        ...(attachments?.length && { attachments: [...attachments] }),
+        ...(location && { location }),
       },
     ],
   }

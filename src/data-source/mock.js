@@ -5,6 +5,8 @@
 import { seedSnapshot } from '@/data/seed.js'
 import { WorkflowError, alarmStats, applyAction } from '@/data/workflow.js'
 import { denyReason } from '@/data/roles.js'
+import { buildReport, isSameReport } from '@/data/patrol.js'
+import { lngLatToScene, sceneToLngLat } from '@/gis/projection.js'
 import { createSimulator } from '@/data/simulate.js'
 import { applyMessage } from '@/data/protocol.js'
 import { MOCK_CONFIG_KEY, readMockConfig } from './configApi.js'
@@ -14,6 +16,8 @@ export function createMockSource({ intervalMs = 1600 } = {}) {
   let timer = null
   let emit = null
   let offConfig = null
+  // 巡查照片：mock 模式只存在本标签页内存里（id → data URL）
+  const photos = new Map()
 
   /** 写入一批 upsert 并重算告警统计，返回要下发的消息 */
   function commit(upserts, metrics = {}) {
@@ -75,6 +79,32 @@ export function createMockSource({ intervalMs = 1600 } = {}) {
       return next
     },
 
+    /** 巡查照片：id 与服务端一样取内容的 SHA-256 前 32 位 */
+    async upload(dataUrl) {
+      const id = await contentId(dataUrl)
+      photos.set(id, dataUrl)
+      return { id, url: dataUrl }
+    },
+
+    attachmentUrl: (id) => photos.get(id) ?? '',
+
+    /** 巡查上报：与服务端同一套规则（src/data/patrol.js） */
+    async report(input, user) {
+      const existing = mirror?.events.find((e) => e.id === input.id)
+      if (existing) {
+        if (isSameReport(existing, user)) return existing
+        throw new WorkflowError('conflict', '上报编号冲突，请重新提交')
+      }
+      for (const id of input.attachments ?? []) if (!photos.has(id)) throw new WorkflowError('bad_attachment', '照片还没上传成功，请重试')
+      const ev = buildReport(input, user)
+      // 服务端由 collections.normalize 补齐另一种坐标，mock 在这里补
+      if (ev.lnglat && !ev.pos) ev.pos = lngLatToScene(...ev.lnglat).map((v) => +v.toFixed(3))
+      if (ev.pos && !ev.lnglat) ev.lnglat = sceneToLngLat(...ev.pos).map((v) => +v.toFixed(6))
+      if (!mirror) mirror = seedSnapshot()
+      for (const m of commit({ events: [ev] })) emit?.(m)
+      return mirror.events.find((e) => e.id === ev.id) ?? ev
+    },
+
     stop() {
       clearInterval(timer)
       timer = null
@@ -82,4 +112,20 @@ export function createMockSource({ intervalMs = 1600 } = {}) {
       offConfig = null
     },
   }
+}
+
+async function contentId(dataUrl) {
+  const bytes = new TextEncoder().encode(dataUrl)
+  if (globalThis.crypto?.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', bytes)
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32)
+  }
+  // 非安全上下文（http + 局域网 IP）没有 crypto.subtle：退化成简单哈希，mock 下够用
+  let h1 = 0x811c9dc5
+  let h2 = 0x01000193
+  for (const b of bytes) {
+    h1 = Math.imul(h1 ^ b, 16777619) >>> 0
+    h2 = Math.imul(h2 + b, 2246822519) >>> 0
+  }
+  return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).repeat(2)
 }

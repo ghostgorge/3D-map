@@ -24,6 +24,9 @@ export const ADCODE = import.meta.env.VITE_AMAP_ADCODE?.trim() || CITY_PKG.adcod
 export const hasAmapKey = () => KEY.length > 0
 
 const JSAPI_VERSION = '2.0'
+// 政务内网 / 私有化部署的高德 JSAPI 地址（阶段 7）；不设置时用公网 webapi.amap.com。
+// 内网没有高德服务时保持 VITE_AMAP_KEY 为空即可，平台用城市包数据，不会去请求外网
+const JSAPI_URL = import.meta.env.VITE_AMAP_JSAPI_URL?.trim() || 'https://webapi.amap.com/maps'
 const PLUGINS = ['AMap.DistrictSearch', 'AMap.PlaceSearch']
 
 let loadPromise = null
@@ -51,7 +54,7 @@ export function loadAmap() {
     script.type = 'text/javascript'
     script.async = true
     script.src =
-      `https://webapi.amap.com/maps?v=${JSAPI_VERSION}` +
+      `${JSAPI_URL}?v=${JSAPI_VERSION}` +
       `&key=${encodeURIComponent(KEY)}` +
       `&plugin=${PLUGINS.join(',')}`
 

@@ -288,15 +288,20 @@ describe('助手接口：Claude 模式（假客户端）', () => {
     const fail = (await app.inject({ url: '/api/v1/audit?action=assistant&ok=false', headers: admin })).json().items[0]
     assert.equal(fail.detail.error, 'upstream_auth')
 
+    // 连不上 Claude API：降级到离线模式（阶段 7），而不是报错
     client.script.push(new Anthropic.APIConnectionError({ message: 'down' }))
-    assert.equal((await chat({ message: '你好' })).statusCode, 504)
+    const d = await chat({ message: '飞到古城' })
+    assert.equal(d.statusCode, 200)
+    assert.equal(d.json().mode, 'offline')
+    assert.equal(d.json().degraded, 'upstream_unreachable')
+    assert.match(d.json().reply, /离线模式/)
   })
 
   test('出错的一句不进历史', async () => {
     client.script.push(msg([text('一')]))
     const id = (await chat({ message: '第一句' })).json().conversationId
     client.script.push(msg([toolUse('t1', 'fly_to', { target_type: 'city', target_id: '' })], 'tool_use'), new Anthropic.APIConnectionError({ message: 'down' }))
-    assert.equal((await chat({ message: '第二句', conversationId: id })).statusCode, 504)
+    assert.equal((await chat({ message: '第二句', conversationId: id })).json().degraded, 'upstream_unreachable')
     client.script.push(msg([text('三')]))
     await chat({ message: '第三句', conversationId: id })
     const last = client.calls.at(-1).messages
@@ -309,6 +314,20 @@ describe('助手接口：Claude 模式（假客户端）', () => {
     const body = (await chat({ message: '一直转' })).json()
     assert.equal(body.stop, 'tool_rounds')
     assert.equal(client.script.length, 0)
+  })
+})
+
+describe('助手接口：关闭降级', () => {
+  test('ASSISTANT_FALLBACK=0 时连不上就报 504', async () => {
+    const repo = createMemoryRepo()
+    await repo.init({ reset: true })
+    const client = fakeClient()
+    const app = await buildApp({ repo, config: { ...baseConfig, assistant: true, assistantClient: client, assistantFallback: false, assistantRatePerMin: 100 }, logger: false })
+    const op = await login(app, 'operator')
+    client.script.push(new Anthropic.APIConnectionError({ message: 'down' }))
+    const r = await app.inject({ method: 'POST', url: '/api/v1/assistant/chat', headers: op, payload: { message: '你好' } })
+    assert.equal(r.statusCode, 504)
+    await app.close()
   })
 })
 

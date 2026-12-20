@@ -54,4 +54,7 @@ export const config = {
   assistantEffort: env.ASSISTANT_EFFORT || 'low',
   // 每个用户每分钟最多提问几次
   assistantRatePerMin: Number(env.ASSISTANT_RATE_PER_MIN) || 12,
+  // 阶段 7：Claude API 连不上 / 繁忙 / 故障时，自动改用离线（关键词）模式回答，并在回复里注明。
+  // 0 = 不降级，直接报错。Key 无效、请求被拒不降级（那是配置问题，要让管理员看到）
+  assistantFallback: env.ASSISTANT_FALLBACK !== '0',
 }

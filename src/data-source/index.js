@@ -15,6 +15,9 @@
  *   act(eventId, action, { dept, note }, user): Promise<事件记录>
  *                                       工单流转（见 src/data/workflow.js）；失败时抛错，message 可直接展示。
  *                                       rest / ws 的操作人由服务端按登录 Cookie 认定，user 只给 mock 用
+ *   upload(dataUrl): Promise<{ id }>   上传现场照片（阶段 7 移动端巡查）
+ *   report(input, user): Promise<事件记录>  巡查上报（见 src/data/patrol.js）
+ *   attachmentUrl(id): string           照片地址
  *   onStatus 的 state：live | reconnecting | offline | unauthorized（登录失效，数据源已自行停止）
  *   stop()
  *

@@ -3,14 +3,16 @@
  * 配置后台的二维底图：区界、水面、岛屿、河道、路网、片区范围、地标点位（都来自城市包）。
  * 用 SVG 画，不依赖 WebGL / 高德，任何电脑都能打开。坐标系与三维场景一致（x 向东，z 向南，1 单位 = 50 米）。
  *
- *   滚轮缩放（以光标为中心）、拖拽平移；点一下（没拖动）= 选点
+ *   滚轮 / 双指缩放、拖拽平移；点一下（没拖动）= 选点
  *   pickable 时点击发出 pick([x, z])；否则点到地标发出 select(id)
+ *   移动端巡查（阶段 7）也用它做离线底图：markers 画事件点，center 设初始视野
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
 import { BOUNDARY, ROADS, WATER } from '@/data/city.js'
 import { LANDMARK_LAYERS } from '@/data/siteConfig.js'
 import { sceneToLngLat } from '@/gis/projection.js'
+import { TILE_CONFIG, tilesForView } from '@/gis/tiles.js'
 
 const props = defineProps({
   landmarks: { type: Array, default: () => [] },
@@ -20,6 +22,12 @@ const props = defineProps({
   draftPos: { type: Array, default: null },
   pickable: { type: Boolean, default: false },
   highlightDistrict: { type: String, default: null },
+  // 额外的点：[{ id, pos: [x, z], color, label? }]（移动端的工单位置、我的位置）
+  markers: { type: Array, default: () => [] },
+  // 初始视野中心与宽度（场景单位）；不给时用全部片区的范围
+  center: { type: Array, default: null },
+  span: { type: Number, default: 60 },
+  showLegend: { type: Boolean, default: true },
 })
 const emit = defineEmits(['pick', 'select'])
 
@@ -29,6 +37,9 @@ const svg = ref(null)
 const px = ref(800) // SVG 实际像素宽度，用来让点和字保持固定屏幕大小
 const view = reactive({ x: -80, y: -110, w: 240, h: 170 })
 const unit = computed(() => view.w / px.value)
+
+// 可选的内网栅格瓦片底图（VITE_TILE_URL，见 src/gis/tiles.js）；默认不配置，只画矢量
+const tiles = computed(() => tilesForView(view, px.value))
 
 const pts = (ring) => ring.map((p) => p.join(',')).join(' ')
 const boundaries = BOUNDARY.map(pts)
@@ -49,8 +60,14 @@ onMounted(() => {
     view.h = view.w * (height / width)
   })
   ro.observe(svg.value)
-  // 初始视野：所有片区的范围
-  if (props.districts.length) {
+  if (props.center) {
+    const rect = svg.value.getBoundingClientRect()
+    view.w = props.span
+    view.h = rect.width ? view.w * (rect.height / rect.width) : view.w
+    view.x = props.center[0] - view.w / 2
+    view.y = props.center[1] - view.h / 2
+  } else if (props.districts.length) {
+    // 初始视野：所有片区的范围
     const b = props.districts.reduce(
       (a, d) => ({
         minX: Math.min(a.minX, d.bounds.minX),
@@ -78,14 +95,31 @@ function toScene(e) {
 
 const cursor = ref(null)
 let drag = null
+// 触屏双指缩放：记录按下的指针
+const touches = new Map()
+let pinch = null
 
 function onDown(e) {
   if (e.button !== 0) return
-  drag = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false }
   svg.value.setPointerCapture(e.pointerId)
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  if (touches.size === 2) {
+    const [a, b] = [...touches.values()]
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), w: view.w }
+    drag = null
+    return
+  }
+  drag = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false }
 }
 function onMove(e) {
-  cursor.value = toScene(e)
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  if (pinch && touches.size === 2) {
+    const [a, b] = [...touches.values()]
+    const mid = { clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }
+    zoomAt(mid, pinch.w * (pinch.d / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))) / view.w)
+    return
+  }
+  if (e.pointerType === 'mouse') cursor.value = toScene(e)
   if (!drag) return
   const dx = e.clientX - drag.sx
   const dy = e.clientY - drag.sy
@@ -96,8 +130,15 @@ function onMove(e) {
   view.y = drag.vy - (dy / r.height) * view.h
 }
 function onUp(e) {
+  touches.delete(e.pointerId)
+  if (pinch) {
+    // 双指松开一指：不当成点击
+    if (touches.size < 2) pinch = null
+    drag = null
+    return
+  }
   if (!drag) return
-  const click = !drag.moved
+  const click = !drag.moved && e.type !== 'pointercancel'
   drag = null
   if (!click) return
   const [x, z] = toScene(e)
@@ -109,8 +150,11 @@ function onUp(e) {
   if (hit && hit.d < 10 * unit.value) emit('select', hit.l.id)
 }
 function onWheel(e) {
+  zoomAt(e, Math.exp(e.deltaY * 0.0015))
+}
+/** 以屏幕上某点为中心缩放 k 倍（k > 1 缩小） */
+function zoomAt(e, k) {
   const [cx, cz] = toScene(e)
-  const k = Math.exp(e.deltaY * 0.0015)
   const w = Math.min(600, Math.max(8, view.w * k))
   const s = w / view.w
   view.x = cx - (cx - view.x) * s
@@ -128,7 +172,12 @@ function focus([x, z]) {
     view.y = z - view.h / 2
   }
 }
-defineExpose({ focus })
+/** 把视野中心移到某个点（移动端「回到我的位置」） */
+function centerOn([x, z]) {
+  view.x = x - view.w / 2
+  view.y = z - view.h / 2
+}
+defineExpose({ focus, centerOn })
 
 const readout = computed(() => {
   if (!cursor.value) return ''
@@ -147,9 +196,23 @@ const readout = computed(() => {
       @pointerdown="onDown"
       @pointermove="onMove"
       @pointerup="onUp"
+      @pointercancel="onUp"
       @pointerleave="cursor = null"
       @wheel.prevent="onWheel"
     >
+      <!-- 栅格瓦片底图（可选） -->
+      <image
+        v-for="t in tiles"
+        :key="t.key"
+        :href="t.href"
+        :x="t.x"
+        :y="t.y"
+        :width="t.w"
+        :height="t.h"
+        preserveAspectRatio="none"
+        :opacity="TILE_CONFIG.opacity"
+      />
+
       <!-- 片区范围 -->
       <g v-for="d in districts" :key="d.id">
         <rect
@@ -198,6 +261,13 @@ const readout = computed(() => {
         <text :x="7 * unit" :y="4 * unit" :font-size="(l.id === selectedId ? 12 : 10.5) * unit">{{ l.name }}</text>
       </g>
 
+      <!-- 额外的点（移动端：工单、我的位置） -->
+      <g v-for="m in markers" :key="m.id" class="mk" :transform="`translate(${m.pos[0]} ${m.pos[1]})`">
+        <circle v-if="m.ring" :r="m.ring" :fill="m.color" fill-opacity="0.12" :stroke="m.color" stroke-opacity="0.5" :stroke-width="1 * unit" />
+        <circle :r="(m.size ?? 5) * unit" :fill="m.color" stroke="#fff" :stroke-width="1.5 * unit" />
+        <text v-if="m.label" :x="8 * unit" :y="4 * unit" :font-size="11 * unit">{{ m.label }}</text>
+      </g>
+
       <!-- 正在编辑的位置 -->
       <g v-if="draftPos" :transform="`translate(${draftPos[0]} ${draftPos[1]})`" class="draft">
         <circle :r="9 * unit" fill="none" stroke="#fff" :stroke-width="1.5 * unit" />
@@ -206,11 +276,11 @@ const readout = computed(() => {
       </g>
     </svg>
 
-    <div class="map-legend">
+    <div v-if="showLegend" class="map-legend">
       <span v-for="(name, id) in LANDMARK_LAYERS" :key="id"><i :style="{ background: LAYER_COLOR[id] }" />{{ name }}</span>
     </div>
     <div class="map-readout">
-      <template v-if="pickable"><b>点击地图设置位置</b> · </template>{{ readout || '滚轮缩放 · 拖拽平移' }}
+      <template v-if="pickable"><b>点击地图设置位置</b> · </template>{{ readout || '滚轮 / 双指缩放 · 拖拽平移' }}
     </div>
   </div>
 </template>
@@ -237,6 +307,12 @@ const readout = computed(() => {
 }
 .lm text {
   fill: var(--txt);
+  paint-order: stroke;
+  stroke: #020a12;
+  stroke-width: 0.6;
+}
+.mk text {
+  fill: #fff;
   paint-order: stroke;
   stroke: #020a12;
   stroke-width: 0.6;

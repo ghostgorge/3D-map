@@ -216,6 +216,19 @@ export function setupAssistantRoutes(app, { repo, config, guard }) {
         app.log.warn({ err: e, status: out.status }, 'AI 助手调用失败')
         // 上游拒绝通常是历史本身有问题，留着只会一直失败：丢掉这段对话，前端下一句自动新开
         if (out.body.error === 'upstream_rejected') conversations.delete(id)
+        if (config.assistantFallback !== false && DEGRADABLE.has(out.body.error)) {
+          // 内网 / 断网 / 上游故障：降级到离线模式，大屏上「飞到某处、打开图层」这类指令照常可用
+          const off = planOffline(message, ctx)
+          await app.audit(req, { action: 'assistant.chat', target: id, detail: { mode: 'offline', degraded: out.body.error, tools: off.tools, question: message.slice(0, 80) } })
+          return {
+            conversationId: id,
+            mode: 'offline',
+            degraded: out.body.error,
+            reply: `（${out.body.message}，已切换为离线模式）\n${off.reply}`,
+            actions: off.actions,
+            tools: off.tools.map((name) => ({ name, ok: true })),
+          }
+        }
         await app.audit(req, { action: 'assistant.chat', target: id, ok: false, detail: { mode, question: message.slice(0, 80), error: out.body.error } })
         return reply.code(out.status).send(out.body)
       } finally {
@@ -242,6 +255,9 @@ export function setupAssistantRoutes(app, { repo, config, guard }) {
 }
 
 /** SDK 的错误 → 给前端的状态码和提示（不透传上游原文，里面可能有账号信息） */
+/** 这些错误降级到离线模式；upstream_auth / upstream_rejected 是配置或数据问题，照常报错 */
+const DEGRADABLE = new Set(['upstream_unreachable', 'upstream_busy', 'upstream_error'])
+
 function apiError(e) {
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
     return { status: 502, body: { error: 'upstream_auth', message: '服务端的 Claude API Key 无效或无权限，请联系管理员' } }

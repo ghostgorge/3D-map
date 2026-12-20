@@ -51,3 +51,17 @@ export function remoteAct(base) {
   return (id, action, params) =>
     postJson(apiUrl(base, `/events/${encodeURIComponent(id)}/actions`), { action, ...params })
 }
+
+/**
+ * rest / ws 共用：移动端巡查（阶段 7，见 server/src/patrolRoutes.js）
+ *   upload(dataUrl)   上传一张照片，返回 { id, url, ... }；照片较大，超时放宽到 30 秒
+ *   report(input)     巡查上报，返回事件记录
+ *   attachmentUrl(id) 照片地址（<img src>，同源时浏览器自动带登录 Cookie）
+ */
+export function remotePatrol(base) {
+  return {
+    upload: (dataUrl) => postJson(apiUrl(base, '/attachments'), { data: dataUrl }, { timeoutMs: 30_000 }),
+    report: (input) => postJson(apiUrl(base, '/events/report'), input, { timeoutMs: 15_000 }),
+    attachmentUrl: (id) => apiUrl(base, `/attachments/${encodeURIComponent(id)}`),
+  }
+}

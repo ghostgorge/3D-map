@@ -7,10 +7,15 @@ import { useAuth } from '@/composables/useAuth.js'
 const auth = useAuth()
 await auth.init()
 
-if (location.pathname.replace(/\/+$/, '') === '/admin') {
+const path = location.pathname.replace(/\/+$/, '')
+if (path === '/admin') {
   // 配置后台：独立页面，不加载三维场景和业务数据流（动态导入，大屏的包里不带后台代码）
   const { default: AdminApp } = await import('./components/admin/AdminApp.vue')
   createApp(AdminApp).mount('#app')
+} else if (path === '/m') {
+  // 移动端巡查 H5（阶段 7）：独立页面，不加载三维场景；登录后由 MobileApp 自己拉数据
+  const { default: MobileApp } = await import('./components/mobile/MobileApp.vue')
+  createApp(MobileApp).mount('#app')
 } else {
   const [{ default: Root }, { useDataStore }] = await Promise.all([import('./Root.vue'), import('@/composables/useDataStore.js')])
   if (['ready', 'guest'].includes(auth.session.state)) await useDataStore().bootstrap()

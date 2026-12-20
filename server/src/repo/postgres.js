@@ -105,6 +105,15 @@ export function createPostgresRepo({ connectionString, seed = true }) {
   }
 
   const rowToRecord = (r) => ({ id: r.id, ...r.attrs })
+  const attachmentRow = (r) => ({
+    id: r.id,
+    mime: r.mime,
+    size: r.size,
+    eventId: r.event_id,
+    uploadedBy: r.uploaded_by,
+    createdAt: r.created_at.toISOString(),
+    ...(r.data && { data: r.data }),
+  })
   const configRow = (r) => ({
     kind: r.kind,
     id: r.id,
@@ -119,7 +128,7 @@ export function createPostgresRepo({ connectionString, seed = true }) {
 
     async init({ reset = false } = {}) {
       if (reset) {
-        await pool.query('DROP TABLE IF EXISTS features, events, metrics_current, metrics_history, users, audit_log, site_config CASCADE')
+        await pool.query('DROP TABLE IF EXISTS features, events, metrics_current, metrics_history, users, audit_log, site_config, attachments CASCADE')
       }
       await pool.query(await readFile(SCHEMA, 'utf8'))
       const { rows } = await pool.query('SELECT count(*)::int AS n FROM metrics_current')
@@ -308,6 +317,33 @@ export function createPostgresRepo({ connectionString, seed = true }) {
     async deleteConfig(kind, id) {
       const { rowCount } = await pool.query('DELETE FROM site_config WHERE kind = $1 AND id = $2', [kind, id])
       return rowCount > 0
+    },
+
+    /* ---------------- 附件（阶段 7，见 src/data/patrol.js） ---------------- */
+
+    async putAttachment({ id, mime, data, uploadedBy }) {
+      const { rows } = await pool.query(
+        `INSERT INTO attachments (id, mime, size, data, uploaded_by) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (id) DO UPDATE SET id = attachments.id
+         RETURNING id, mime, size, event_id, uploaded_by, created_at`,
+        [id, mime, data.length, data, uploadedBy],
+      )
+      return attachmentRow(rows[0])
+    },
+    async getAttachment(id, { withData = false } = {}) {
+      const { rows } = await pool.query(
+        `SELECT id, mime, size, event_id, uploaded_by, created_at${withData ? ', data' : ''} FROM attachments WHERE id = $1`,
+        [id],
+      )
+      return rows[0] ? attachmentRow(rows[0]) : null
+    },
+    async linkAttachments(ids, eventId) {
+      if (!ids.length) return
+      await pool.query('UPDATE attachments SET event_id = $2 WHERE id = ANY($1) AND event_id IS NULL', [ids, eventId])
+    },
+    async purgeAttachments(before) {
+      const { rowCount } = await pool.query('DELETE FROM attachments WHERE event_id IS NULL AND created_at < $1', [before])
+      return rowCount
     },
 
     /** 与 workflow.js 的 alarmStats 口径一致 */

@@ -5,7 +5,7 @@
  * 登录失效：服务端以关闭码 4001 断开（凭证到期、被停用、改了角色）时上报 unauthorized 并停止重连。
  * 握手被拒（401）时浏览器只给 1006，看不出原因，所以「还没连上就断了」时用快照接口探一下。
  */
-import { apiUrl, getJson, isUnauthorized, remoteAct } from './http.js'
+import { apiUrl, getJson, isUnauthorized, remoteAct, remotePatrol } from './http.js'
 
 export const CLOSE_UNAUTHORIZED = 4001
 
@@ -73,6 +73,8 @@ export function createWsSource({ base = '', minBackoff = 1000, maxBackoff = 1500
     },
 
     act: remoteAct(base),
+
+    ...remotePatrol(base),
 
     stop() {
       stopped = true

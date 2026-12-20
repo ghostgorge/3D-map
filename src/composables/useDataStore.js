@@ -132,6 +132,38 @@ async function act(id, action, params = {}, user = null) {
   return rec
 }
 
+/** 调用数据源，401 时停掉数据源并标记登录失效（同 act） */
+async function guarded(fn) {
+  try {
+    return await fn()
+  } catch (e) {
+    if (isUnauthorized(e)) {
+      source?.stop()
+      status.state = 'unauthorized'
+    }
+    throw e
+  }
+}
+
+/** 移动端巡查（阶段 7）：上传一张照片（data URL），返回 { id } */
+function upload(dataUrl) {
+  if (!source?.upload) return Promise.reject(new Error('当前数据源不支持上传照片'))
+  return guarded(() => source.upload(dataUrl))
+}
+
+/** 巡查上报。成功后立即写入本地（同 act） */
+async function report(input, user = null) {
+  if (!source?.report) throw new Error('当前数据源不支持上报')
+  const rec = await guarded(() => source.report(input, user))
+  apply({ type: 'upsert', collection: 'events', items: [rec] })
+  return rec
+}
+
+/** 照片地址（mock 模式是本标签页内存里的 data URL） */
+function attachmentUrl(id) {
+  return source?.attachmentUrl?.(id) ?? ''
+}
+
 /** 按 id 取最新记录。拾取回调里用它，保证详情卡显示的是点击那一刻的读数 */
 function get(collection, id) {
   return data[collection]?.find((x) => x.id === id) ?? null
@@ -148,5 +180,5 @@ if (typeof window !== 'undefined') {
 }
 
 export function useDataStore() {
-  return { data, revs, members, status, bootstrap, start, stop, reset, get, list, act }
+  return { data, revs, members, status, bootstrap, start, stop, reset, get, list, act, upload, report, attachmentUrl }
 }

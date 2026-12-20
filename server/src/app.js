@@ -22,6 +22,9 @@
  *   /api/v1/users, /api/v1/audit            管理员
  *   /_AMapService/*                          高德安全密钥代理（登录）
  *   /api/v1/assistant/*                      AI 城市助手（登录），见 assistant.js
+ *   POST   /api/v1/events/report            移动端巡查上报（登录，按角色），见 patrolRoutes.js
+ *   POST   /api/v1/attachments              上传现场照片（登录）
+ *   GET    /api/v1/attachments/:id          读取照片（读）
  */
 import { timingSafeEqual } from 'node:crypto'
 import Fastify from 'fastify'
@@ -37,6 +40,7 @@ import { setupConfigRoutes } from './configRoutes.js'
 import { setupAuth } from './auth/index.js'
 import { setupAmapProxy } from './amapProxy.js'
 import { assistantMode, setupAssistantRoutes } from './assistant.js'
+import { attachmentsSchema, locationSchema, setupPatrolRoutes } from './patrolRoutes.js'
 
 const MAX_BATCH = 1000
 
@@ -155,6 +159,7 @@ export async function buildApp({ repo, config, logger = true }) {
 
   /* ---------- 工单流转 ---------- */
   const ERR_CODE = { not_found: 404, forbidden: 403, bad_transition: 409, not_alarm: 409 }
+  setupPatrolRoutes(app, { repo, service, readGuard, requireUser })
   app.post(
     '/api/v1/events/:id/actions',
     {
@@ -181,6 +186,9 @@ export async function buildApp({ repo, config, logger = true }) {
             note: { type: 'string', maxLength: 500 },
             // 只对后台系统生效；登录用户的操作人一律取自登录身份，不能冒名
             actor: { type: 'string', maxLength: 40 },
+            // 移动端回传（阶段 7）：先 POST /attachments 拿到 id；location 为操作时的位置
+            attachments: attachmentsSchema,
+            location: locationSchema,
           },
           additionalProperties: false,
         },
@@ -190,9 +198,16 @@ export async function buildApp({ repo, config, logger = true }) {
       const { action, actor: _ignored, ...params } = req.body
       const target = req.params.id
       try {
+        await app.patrol.checkAttachments(params.attachments, req.actor, target)
         const saved = await service.act(target, action, params, req.actor)
+        await app.patrol.link(params.attachments, target)
         const step = saved.history.at(-1)
-        await app.audit(req, { action: `incident.${action}`, target, actor: req.actor, detail: { from: step.from, to: step.to, ...(params.dept && { dept: params.dept }) } })
+        await app.audit(req, {
+          action: `incident.${action}`,
+          target,
+          actor: req.actor,
+          detail: { from: step.from, to: step.to, ...(params.dept && { dept: params.dept }), ...(params.attachments?.length && { photos: params.attachments.length }) },
+        })
         return saved
       } catch (e) {
         if (!(e instanceof WorkflowError)) throw e

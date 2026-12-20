@@ -8,7 +8,8 @@
 
 services:
   db:
-    image: postgis/postgis:16-3.4-alpine
+    # arm64（鲲鹏 / 飞腾）或信创数据库见 docs/XINCHUANG.md
+    image: ${DB_IMAGE:-postgis/postgis:16-3.4-alpine}
     restart: unless-stopped
     environment:
       POSTGRES_USER: city
@@ -23,6 +24,8 @@ services:
       retries: 20
 
   server:
+    # 镜像名固定下来：离线包（scripts/offline-bundle.sh）按这个名字导出 / 导入，目标机用 --no-build 启动
+    image: ${SERVER_IMAGE:-city-platform/server:latest}
     build:
       context: .
       dockerfile: deploy/server.Dockerfile
@@ -48,6 +51,8 @@ services:
       # AI 城市助手（阶段 5）：不填为离线模式
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ASSISTANT_EFFORT: ${ASSISTANT_EFFORT:-low}
+      # Claude API 连不上时自动降级到离线模式（阶段 7）；0 = 直接报错
+      ASSISTANT_FALLBACK: ${ASSISTANT_FALLBACK:-1}
       # 城市包（阶段 6）：cities/<id>/，前后端必须一致
       CITY: ${CITY:-dongchangfu}
     depends_on:
@@ -55,6 +60,7 @@ services:
         condition: service_healthy
 
   web:
+    image: ${WEB_IMAGE:-city-platform/web:latest}
     build:
       context: .
       dockerfile: deploy/web.Dockerfile
@@ -63,6 +69,10 @@ services:
         VITE_DATA_SOURCE: ws
         VITE_AMAP_KEY: ${VITE_AMAP_KEY:-}
         VITE_CITY: ${CITY:-dongchangfu}
+        # 阶段 7 内网部署：内网瓦片、私有化高德（都可不填），见 docs/DEPLOY-OFFLINE.md
+        VITE_TILE_URL: ${VITE_TILE_URL:-}
+        VITE_TILE_CRS: ${VITE_TILE_CRS:-gcj02}
+        VITE_AMAP_JSAPI_URL: ${VITE_AMAP_JSAPI_URL:-}
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8080}:80"

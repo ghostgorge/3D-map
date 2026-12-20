@@ -6,7 +6,7 @@
  * 显示哪些动作 = workflow.js 的状态规则 ∩ roles.js 的角色规则；最终以服务端返回为准，
  * 非法操作、越权操作会显示服务端的错误信息。
  */
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 import { useIncidents } from '@/composables/useIncidents.js'
 import { useDataStore } from '@/composables/useDataStore.js'
@@ -15,7 +15,7 @@ import { DEPARTMENTS, DEPT_MAP, SOURCE_NAMES, defaultDept } from '@/data/org.js'
 import { ROLES } from '@/data/roles.js'
 
 const { ui, now, counts, list, selected, actions, actionHint, canWork, STATUS_META, closePanel, select, flyTo, backToList, act } = useIncidents()
-const { data } = useDataStore()
+const { data, attachmentUrl } = useDataStore()
 
 const TABS = computed(() => [
   ...(canWork.value ? [{ id: 'mine', label: '待我处理', n: counts.value.mine }] : []),
@@ -24,6 +24,10 @@ const TABS = computed(() => [
 ])
 
 const SOURCE = SOURCE_NAMES
+
+/* ---------- 现场照片（阶段 7 移动端回传） ---------- */
+const bigPhoto = ref(null)
+const photoUrls = (h) => (h.attachments ?? []).map((id) => ({ id, url: attachmentUrl(id) })).filter((p) => p.url)
 const ACTION_LABEL = { report: '上报', sync: '外部同步', ...Object.fromEntries(Object.entries(ACTIONS).map(([k, a]) => [k, a.label])) }
 
 const fmtTime = (iso) =>
@@ -222,10 +226,17 @@ const levelText = (lv) => (lv === 'bad' ? '紧急' : '一般')
             </div>
             <div v-if="h.dept" class="note">派往 {{ DEPT_MAP[h.dept]?.name ?? h.dept }}</div>
             <div v-if="h.note" class="note">{{ h.note }}</div>
+            <div v-if="h.location" class="note">📍 {{ h.location.by === 'gps' ? `现场定位 ±${h.location.accuracy ?? '?'} 米` : '地图选点' }}</div>
+            <div v-if="photoUrls(h).length" class="inc-photos">
+              <img v-for="p in photoUrls(h)" :key="p.id" :src="p.url" alt="现场照片" loading="lazy" @click="bigPhoto = p.url" />
+            </div>
           </li>
           <li v-if="!selected.history?.length" class="note">无时间线记录（阶段 1 遗留数据）</li>
         </ol>
       </template>
     </section>
+    <Teleport to="body">
+      <div v-if="bigPhoto" class="inc-lightbox" @click="bigPhoto = null"><img :src="bigPhoto" alt="现场照片大图" /></div>
+    </Teleport>
   </aside>
 </template>
