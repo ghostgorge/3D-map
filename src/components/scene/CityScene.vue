@@ -19,6 +19,7 @@ import RoadLayer from './RoadLayer.vue'
 import TrafficLayer from './TrafficLayer.vue'
 import BuildingLayer from './BuildingLayer.vue'
 import AncientCityLayer from './AncientCityLayer.vue'
+import { CITY } from '@/data/city.js'
 import LandmarkLayer from './LandmarkLayer.vue'
 import SecurityLayer from './SecurityLayer.vue'
 import EnergyLayer from './EnergyLayer.vue'
@@ -75,7 +76,7 @@ onMounted(() => {
   <GroundLayer />
   <GisLayer />
   <WaterLayer v-if="state.layers.terrain" />
-  <AncientCityLayer v-if="state.layers.terrain" />
+  <AncientCityLayer v-if="state.layers.terrain && CITY.island" />
   <RoadLayer v-if="state.layers.roads" />
 
   <!-- ============ 城市运行 ============ -->

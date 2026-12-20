@@ -7,11 +7,14 @@ RUN npm ci --registry=$NPM_REGISTRY --replace-registry-host=always
 
 COPY index.html vite.config.js ./
 COPY src src
+COPY cities cities
 # 构建期参数会写进前端代码（任何访问者可见），不要传真正的密钥
 ARG VITE_DATA_SOURCE=ws
 ARG VITE_AMAP_KEY=
+# 城市包 cities/<id>/，必须与后端的 CITY 一致
+ARG VITE_CITY=dongchangfu
 # 高德安全密钥不在这里：它放在后端的 AMAP_SECURITY_CODE，前端经 /_AMapService 代理
-ENV VITE_DATA_SOURCE=$VITE_DATA_SOURCE VITE_AMAP_KEY=$VITE_AMAP_KEY
+ENV VITE_DATA_SOURCE=$VITE_DATA_SOURCE VITE_AMAP_KEY=$VITE_AMAP_KEY VITE_CITY=$VITE_CITY
 RUN npx vite build
 
 FROM nginx:1.27-alpine

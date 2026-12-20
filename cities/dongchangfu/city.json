@@ -1,0 +1,2024 @@
+{
+  "format": 1,
+  "id": "dongchangfu",
+  "name": "东昌府区",
+  "city": "聊城市",
+  "province": "山东省",
+  "adcode": "371502",
+  "brand": {
+    "title": "聊城 · 东昌府区智慧城市三维可视化平台",
+    "short": "聊城 · 东昌府区",
+    "en": "LIAOCHENG DONGCHANGFU DISTRICT · CITY DIGITAL TWIN"
+  },
+  "origin": {
+    "lng": 115.969858,
+    "lat": 36.444224,
+    "name": "光岳楼"
+  },
+  "metersPerUnit": 50,
+  "extent": 160,
+  "urbanRadius": 110,
+  "camera": {
+    "home": {
+      "pos": [
+        45,
+        200,
+        285
+      ],
+      "target": [
+        45,
+        0,
+        -18
+      ]
+    },
+    "overview": {
+      "pos": [
+        -10,
+        700,
+        860
+      ],
+      "target": [
+        -10,
+        0,
+        -55
+      ]
+    }
+  },
+  "layerText": {
+    "terrain": "东昌湖真实岸线、京杭大运河、徒骇河与城市地面网格",
+    "gis": "高德真实区界与街道/镇边界，还原城市实际形态",
+    "roads": "东昌路、柳园路、昌润路等主次干道与外环快速路",
+    "buildings": "全区建筑白模，按片区分色分层，可点选单体",
+    "traffic": "实时车流粒子、路段拥堵指数与流向",
+    "tourism": "光岳楼、山陕会馆、铁塔等 A 级景区与客流热力",
+    "security": "视频监控点位、覆盖视锥与警情雷达扫描",
+    "incidents": "未办结告警的三维标记，颜色表示处置环节，点击进入工单",
+    "energy": "变电站、供热管网与楼宇能耗柱状图",
+    "environment": "空气质量微站、湖体水质与大气粒子层",
+    "network": "政务专网飞线、5G 基站与数据中心枢纽",
+    "underground": "给水/排水/燃气/热力/电力/通信六大管网剖面",
+    "energyHeat": "楼宇能耗强度着色 + 片区能耗总量柱体",
+    "population": "250m 网格常住人口密度热力体",
+    "trafficOD": "主要枢纽间的通勤 OD 流向与潮汐强度"
+  },
+  "districts": [
+    {
+      "id": "ancient",
+      "name": "中华水上古城",
+      "short": "古城核心",
+      "color": "#ffb454",
+      "accent": "#ff8a4c",
+      "center": [
+        -0.6,
+        0
+      ],
+      "focus": {
+        "pos": [
+          -0.6,
+          24,
+          32
+        ],
+        "target": [
+          -0.6,
+          2,
+          0
+        ]
+      },
+      "bounds": {
+        "minX": -13.2,
+        "maxX": 12,
+        "minZ": -12.1,
+        "maxZ": 12
+      },
+      "heightRange": [
+        0.18,
+        0.5
+      ],
+      "density": 0.92,
+      "style": "heritage",
+      "area": "1.0 km²",
+      "population": "1.2 万",
+      "intro": "国内唯一\"湖中有城、城中有湖\"的方形古城，1.26km × 1.20km 的方岛浮于东昌湖东北，光岳楼居其正中，四条大街直通东南西北四关。",
+      "metrics": [
+        {
+          "label": "日均客流",
+          "value": 3.8,
+          "unit": "万人次",
+          "max": 6
+        },
+        {
+          "label": "文保单位",
+          "value": 27,
+          "unit": "处",
+          "max": 40
+        },
+        {
+          "label": "业态商户",
+          "value": 612,
+          "unit": "家",
+          "max": 900
+        },
+        {
+          "label": "游客满意度",
+          "value": 96.2,
+          "unit": "%",
+          "max": 100
+        }
+      ],
+      "popBase": 12000,
+      "exclusiveArea": "ancient",
+      "aliases": [
+        "古城"
+      ]
+    },
+    {
+      "id": "lakeside",
+      "name": "东昌湖滨文旅带",
+      "short": "湖滨文旅",
+      "color": "#3fd0ff",
+      "accent": "#2ea7ff",
+      "center": [
+        -12,
+        8
+      ],
+      "focus": {
+        "pos": [
+          -12,
+          64,
+          96
+        ],
+        "target": [
+          -12,
+          2,
+          8
+        ]
+      },
+      "bounds": {
+        "minX": -42,
+        "maxX": 17,
+        "minZ": -42,
+        "maxZ": 70
+      },
+      "heightRange": [
+        0.3,
+        1.6
+      ],
+      "density": 0.5,
+      "style": "resort",
+      "area": "9.8 km²",
+      "population": "11.6 万",
+      "intro": "环东昌湖布局的滨水公园、酒店与演艺集群。湖面向西、向南展开，水城明珠大剧场踞西岸，东北接古城，东侧隔湖与古运河文化带相望。",
+      "metrics": [
+        {
+          "label": "水域面积",
+          "value": 6.3,
+          "unit": "km²",
+          "max": 8
+        },
+        {
+          "label": "水质指数",
+          "value": 88,
+          "unit": "WQI",
+          "max": 100
+        },
+        {
+          "label": "滨湖绿道",
+          "value": 21.6,
+          "unit": "km",
+          "max": 30
+        },
+        {
+          "label": "年游客量",
+          "value": 780,
+          "unit": "万人次",
+          "max": 1000
+        }
+      ],
+      "popBase": 6500,
+      "aliases": [
+        "东昌湖",
+        "湖滨"
+      ]
+    },
+    {
+      "id": "campus",
+      "name": "大学科教文体区",
+      "short": "大学科教",
+      "color": "#39f0c3",
+      "accent": "#7dffb0",
+      "center": [
+        58,
+        34
+      ],
+      "focus": {
+        "pos": [
+          58,
+          58,
+          112
+        ],
+        "target": [
+          58,
+          2,
+          34
+        ]
+      },
+      "bounds": {
+        "minX": 17,
+        "maxX": 105,
+        "minZ": 14,
+        "maxZ": 70
+      },
+      "heightRange": [
+        0.5,
+        2.2
+      ],
+      "density": 0.58,
+      "style": "campus",
+      "area": "14.2 km²",
+      "population": "18.4 万",
+      "intro": "湖南路沿线以聊城大学东、西校区为核心的科教组团，东接市体育公园，配套医疗与青年人才社区。",
+      "metrics": [
+        {
+          "label": "在校师生",
+          "value": 6.2,
+          "unit": "万人",
+          "max": 8
+        },
+        {
+          "label": "科研平台",
+          "value": 74,
+          "unit": "个",
+          "max": 100
+        },
+        {
+          "label": "绿化覆盖率",
+          "value": 46.8,
+          "unit": "%",
+          "max": 60
+        },
+        {
+          "label": "床位数",
+          "value": 4200,
+          "unit": "张",
+          "max": 6000
+        }
+      ],
+      "popBase": 15000,
+      "aliases": [
+        "科教",
+        "大学城"
+      ]
+    },
+    {
+      "id": "oldtown",
+      "name": "运河商务核心区",
+      "short": "运河商务",
+      "color": "#b48cff",
+      "accent": "#d0b0ff",
+      "center": [
+        32,
+        -22
+      ],
+      "focus": {
+        "pos": [
+          32,
+          58,
+          54
+        ],
+        "target": [
+          32,
+          2,
+          -22
+        ]
+      },
+      "bounds": {
+        "minX": 13,
+        "maxX": 58,
+        "minZ": -58,
+        "maxZ": 30
+      },
+      "heightRange": [
+        0.7,
+        3.4
+      ],
+      "density": 0.68,
+      "style": "commercial",
+      "area": "8.6 km²",
+      "population": "21.3 万",
+      "intro": "古城以东、古运河两岸的商务商业主轴。山陕会馆与铁塔沿运河一线排开，柳园路商圈、市政府与振华商圈分列东西。",
+      "metrics": [
+        {
+          "label": "商业体量",
+          "value": 218,
+          "unit": "万㎡",
+          "max": 300
+        },
+        {
+          "label": "日均客流",
+          "value": 12.6,
+          "unit": "万人次",
+          "max": 20
+        },
+        {
+          "label": "写字楼租金",
+          "value": 68,
+          "unit": "元/㎡·月",
+          "max": 120
+        },
+        {
+          "label": "夜经济指数",
+          "value": 79,
+          "unit": "",
+          "max": 100
+        }
+      ],
+      "popBase": 19000,
+      "aliases": [
+        "运河商务",
+        "商务区",
+        "老城"
+      ]
+    },
+    {
+      "id": "newnorth",
+      "name": "北部新区",
+      "short": "北部新区",
+      "color": "#ff8a4c",
+      "accent": "#ff6b3d",
+      "center": [
+        45,
+        -85
+      ],
+      "focus": {
+        "pos": [
+          45,
+          94,
+          24
+        ],
+        "target": [
+          45,
+          2,
+          -85
+        ]
+      },
+      "bounds": {
+        "minX": -40,
+        "maxX": 140,
+        "minZ": -140,
+        "maxZ": -58
+      },
+      "heightRange": [
+        0.6,
+        3
+      ],
+      "density": 0.6,
+      "style": "cbd",
+      "area": "26.4 km²",
+      "population": "24.7 万",
+      "intro": "建设路以北的城市拓展区，万达商圈、京都亿沣广场与聊城职业技术学院构成商住与职教复合组团。",
+      "metrics": [
+        {
+          "label": "规上企业",
+          "value": 264,
+          "unit": "家",
+          "max": 400
+        },
+        {
+          "label": "楼宇入驻率",
+          "value": 81.2,
+          "unit": "%",
+          "max": 100
+        },
+        {
+          "label": "新建住区",
+          "value": 96,
+          "unit": "个",
+          "max": 140
+        },
+        {
+          "label": "在校学生",
+          "value": 3.1,
+          "unit": "万人",
+          "max": 5
+        }
+      ],
+      "popBase": 14500,
+      "aliases": [
+        "北部新区",
+        "北区"
+      ]
+    },
+    {
+      "id": "hitech",
+      "name": "东部高新产业新城",
+      "short": "东部新城",
+      "color": "#4ea8ff",
+      "accent": "#00e5ff",
+      "center": [
+        115,
+        0
+      ],
+      "focus": {
+        "pos": [
+          196,
+          80,
+          12
+        ],
+        "target": [
+          115,
+          2,
+          0
+        ]
+      },
+      "bounds": {
+        "minX": 58,
+        "maxX": 165,
+        "minZ": -58,
+        "maxZ": 70
+      },
+      "heightRange": [
+        0.8,
+        5.2
+      ],
+      "density": 0.7,
+      "style": "cbd",
+      "area": "31.5 km²",
+      "population": "22.1 万",
+      "intro": "中华路、庐山路以东的经济技术开发区与东城街道，集聚高端装备、新材料与数字经济楼宇，当代国际广场为其商务地标。",
+      "metrics": [
+        {
+          "label": "规上企业",
+          "value": 486,
+          "unit": "家",
+          "max": 600
+        },
+        {
+          "label": "楼宇入驻率",
+          "value": 84.5,
+          "unit": "%",
+          "max": 100
+        },
+        {
+          "label": "年产值",
+          "value": 962,
+          "unit": "亿元",
+          "max": 1200
+        },
+        {
+          "label": "研发投入",
+          "value": 3.4,
+          "unit": "%",
+          "max": 5
+        }
+      ],
+      "popBase": 12000,
+      "aliases": [
+        "高新区",
+        "高新",
+        "东部新城"
+      ]
+    },
+    {
+      "id": "south",
+      "name": "南部先进制造区",
+      "short": "南部产业",
+      "color": "#ffd35c",
+      "accent": "#ffb454",
+      "center": [
+        35,
+        92
+      ],
+      "focus": {
+        "pos": [
+          35,
+          92,
+          194
+        ],
+        "target": [
+          35,
+          2,
+          92
+        ]
+      },
+      "bounds": {
+        "minX": -165,
+        "maxX": 165,
+        "minZ": 70,
+        "maxZ": 150
+      },
+      "heightRange": [
+        0.3,
+        1.4
+      ],
+      "density": 0.5,
+      "style": "industrial",
+      "area": "28.7 km²",
+      "population": "13.5 万",
+      "intro": "松桂大街以南、徒骇河沿线的产业与行政组团，东昌府区行政中心与市人民医院东昌府院区居中，南接南湖与望岳湖生态片区。",
+      "metrics": [
+        {
+          "label": "园区企业",
+          "value": 312,
+          "unit": "家",
+          "max": 400
+        },
+        {
+          "label": "综合能耗",
+          "value": 68,
+          "unit": "万吨标煤",
+          "max": 100
+        },
+        {
+          "label": "安全监测点",
+          "value": 1840,
+          "unit": "个",
+          "max": 2500
+        },
+        {
+          "label": "排放达标率",
+          "value": 98.7,
+          "unit": "%",
+          "max": 100
+        }
+      ],
+      "popBase": 5200,
+      "aliases": [
+        "南部",
+        "制造区"
+      ]
+    },
+    {
+      "id": "westhub",
+      "name": "西部综合枢纽区",
+      "short": "西部枢纽",
+      "color": "#ff5c7a",
+      "accent": "#ff8aa0",
+      "center": [
+        -60,
+        0
+      ],
+      "focus": {
+        "pos": [
+          -150,
+          80,
+          46
+        ],
+        "target": [
+          -60,
+          2,
+          0
+        ]
+      },
+      "bounds": {
+        "minX": -165,
+        "maxX": -40,
+        "minZ": -75,
+        "maxZ": 70
+      },
+      "heightRange": [
+        0.4,
+        2.6
+      ],
+      "density": 0.56,
+      "style": "hub",
+      "area": "21.6 km²",
+      "population": "9.8 万",
+      "intro": "聊城站与 7.7km 外的聊城西站双站驱动的对外门户。站前街—昌润路承担长途客运与站前商贸，西端高铁新区独立成组团。",
+      "metrics": [
+        {
+          "label": "日发送量",
+          "value": 4.7,
+          "unit": "万人次",
+          "max": 8
+        },
+        {
+          "label": "公交线路",
+          "value": 63,
+          "unit": "条",
+          "max": 90
+        },
+        {
+          "label": "停车泊位",
+          "value": 8600,
+          "unit": "个",
+          "max": 12000
+        },
+        {
+          "label": "枢纽准点率",
+          "value": 93.5,
+          "unit": "%",
+          "max": 100
+        }
+      ],
+      "popBase": 9800,
+      "aliases": [
+        "西部枢纽",
+        "枢纽区"
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "guangyue",
+      "name": "光岳楼",
+      "en": "Guangyue Tower",
+      "layer": "tourism",
+      "district": "ancient",
+      "pos": [
+        0,
+        0
+      ],
+      "height": 0.66,
+      "tag": "国保 · 明洪武七年",
+      "desc": "建于 1374 年，四重檐十字脊过街式楼阁，通高 33 米，是现存最古老最高大的木构楼阁之一，也是本场景的坐标原点。",
+      "metrics": [
+        {
+          "label": "通高",
+          "value": "33.0 m"
+        },
+        {
+          "label": "始建",
+          "value": "1374 年"
+        },
+        {
+          "label": "今日客流",
+          "value": "8,412 人"
+        },
+        {
+          "label": "结构监测",
+          "value": "正常"
+        }
+      ],
+      "amapQuery": "光岳楼",
+      "model": "guangyue-tower",
+      "hero": true
+    },
+    {
+      "id": "shanshan",
+      "name": "山陕会馆",
+      "en": "Shanxi-Shaanxi Guild Hall",
+      "layer": "tourism",
+      "district": "oldtown",
+      "pos": [
+        19,
+        11.6
+      ],
+      "height": 0.34,
+      "tag": "国保 · 清乾隆八年",
+      "desc": "京杭大运河西岸山陕商人所建，融戏楼、钟鼓楼、大殿于一体，木石雕刻冠绝鲁西。距光岳楼东南约 1.1 km，紧贴古运河。",
+      "metrics": [
+        {
+          "label": "占地",
+          "value": "3,311 ㎡"
+        },
+        {
+          "label": "始建",
+          "value": "1743 年"
+        },
+        {
+          "label": "今日客流",
+          "value": "2,106 人"
+        },
+        {
+          "label": "结构监测",
+          "value": "正常"
+        }
+      ],
+      "amapQuery": "山陕会馆",
+      "model": "guild-hall"
+    },
+    {
+      "id": "tieta",
+      "name": "聊城铁塔",
+      "en": "Iron Pagoda",
+      "layer": "tourism",
+      "district": "oldtown",
+      "pos": [
+        19.1,
+        -9.8
+      ],
+      "height": 0.31,
+      "tag": "国保 · 宋代",
+      "desc": "通高 15.8 米的十三级八角楼阁式铁塔，为山东现存最早铁石建筑之一，位于东关运河西岸的铁塔文化园内。",
+      "metrics": [
+        {
+          "label": "通高",
+          "value": "15.8 m"
+        },
+        {
+          "label": "层数",
+          "value": "13 级"
+        },
+        {
+          "label": "今日客流",
+          "value": "946 人"
+        },
+        {
+          "label": "倾斜监测",
+          "value": "0.03°"
+        }
+      ],
+      "amapQuery": "聊城市铁塔文化博物馆",
+      "model": "iron-pagoda"
+    },
+    {
+      "id": "pearl",
+      "name": "水城明珠大剧场",
+      "en": "Water City Pearl Theatre",
+      "layer": "tourism",
+      "district": "lakeside",
+      "pos": [
+        -24.5,
+        15.4
+      ],
+      "height": 0.62,
+      "tag": "文旅演艺",
+      "desc": "东昌湖西岸湖滨路上的球形穹顶剧场，可开合屋盖设计，是水城夜间演艺与灯光秀的核心舞台。",
+      "metrics": [
+        {
+          "label": "座席",
+          "value": "1,860 座"
+        },
+        {
+          "label": "今日场次",
+          "value": "3 场"
+        },
+        {
+          "label": "上座率",
+          "value": "87%"
+        },
+        {
+          "label": "能耗",
+          "value": "412 kWh"
+        }
+      ],
+      "amapQuery": "水城明珠",
+      "model": "pearl-theatre"
+    },
+    {
+      "id": "kongfansen",
+      "name": "孔繁森同志纪念馆",
+      "en": "Kong Fansen Memorial",
+      "layer": "tourism",
+      "district": "lakeside",
+      "pos": [
+        -21.5,
+        -23.7
+      ],
+      "height": 0.3,
+      "tag": "全国爱国主义教育基地",
+      "desc": "东昌湖西北岸的纪念馆，1995 年落成，年接待参观者逾 40 万人次。",
+      "metrics": [
+        {
+          "label": "建筑面积",
+          "value": "5,700 ㎡"
+        },
+        {
+          "label": "馆藏文物",
+          "value": "1,080 件"
+        },
+        {
+          "label": "今日参观",
+          "value": "1,264 人"
+        },
+        {
+          "label": "讲解场次",
+          "value": "18 场"
+        }
+      ],
+      "amapQuery": "孔繁森同志纪念馆"
+    },
+    {
+      "id": "gov",
+      "name": "聊城市人民政府",
+      "en": "Municipal Government",
+      "layer": "buildings",
+      "district": "oldtown",
+      "pos": [
+        27.5,
+        -25.9
+      ],
+      "height": 1.3,
+      "tag": "政务枢纽",
+      "desc": "东昌西路市级政务服务与城市运行管理中心，本平台的数据汇聚与指挥调度节点。",
+      "metrics": [
+        {
+          "label": "接入系统",
+          "value": "86 个"
+        },
+        {
+          "label": "日均事项",
+          "value": "4,120 件"
+        },
+        {
+          "label": "办结率",
+          "value": "98.4%"
+        },
+        {
+          "label": "数据吞吐",
+          "value": "2.7 TB/日"
+        }
+      ],
+      "amapQuery": "聊城市人民政府"
+    },
+    {
+      "id": "zhenhua",
+      "name": "振华五星百货",
+      "en": "Zhenhua Department Store",
+      "layer": "buildings",
+      "district": "oldtown",
+      "pos": [
+        34.6,
+        -39.6
+      ],
+      "height": 1.1,
+      "tag": "老城商圈",
+      "desc": "柳园北路老牌商业地标，与东昌路商圈共同构成古城以东的传统零售中心。",
+      "metrics": [
+        {
+          "label": "建筑面积",
+          "value": "9.6 万㎡"
+        },
+        {
+          "label": "实时客流",
+          "value": "7,320 人"
+        },
+        {
+          "label": "车位占用",
+          "value": "68%"
+        },
+        {
+          "label": "今日能耗",
+          "value": "9,400 kWh"
+        }
+      ],
+      "amapQuery": "振华五星百货"
+    },
+    {
+      "id": "lcpark",
+      "name": "聊城公园",
+      "en": "Liaocheng Park",
+      "layer": "tourism",
+      "district": "oldtown",
+      "pos": [
+        55.4,
+        -21
+      ],
+      "height": 0.25,
+      "tag": "城市公园",
+      "desc": "利民东路综合性城市公园，是老城区东部最主要的开放绿地。",
+      "metrics": [
+        {
+          "label": "占地",
+          "value": "21.4 万㎡"
+        },
+        {
+          "label": "绿化率",
+          "value": "82%"
+        },
+        {
+          "label": "今日入园",
+          "value": "9,850 人"
+        },
+        {
+          "label": "空气质量",
+          "value": "优"
+        }
+      ],
+      "amapQuery": "聊城公园"
+    },
+    {
+      "id": "wanda",
+      "name": "万达广场",
+      "en": "Wanda Plaza",
+      "layer": "buildings",
+      "district": "newnorth",
+      "pos": [
+        26.6,
+        -76.8
+      ],
+      "height": 1.5,
+      "tag": "商业综合体",
+      "desc": "柳园北路商业综合体，北部新区体量最大的消费目的地，屋顶光伏年发电 210 万度。",
+      "metrics": [
+        {
+          "label": "建筑面积",
+          "value": "32 万㎡"
+        },
+        {
+          "label": "实时客流",
+          "value": "18,240 人"
+        },
+        {
+          "label": "车位占用",
+          "value": "76%"
+        },
+        {
+          "label": "今日能耗",
+          "value": "3.1 万 kWh"
+        }
+      ],
+      "amapQuery": "万达广场"
+    },
+    {
+      "id": "yifeng",
+      "name": "京都亿沣广场",
+      "en": "Yifeng Plaza",
+      "layer": "buildings",
+      "district": "newnorth",
+      "pos": [
+        52.9,
+        -62.6
+      ],
+      "height": 1.2,
+      "tag": "商业综合体",
+      "desc": "建设东路商业综合体，服务北部新区居住组团的社区型商业中心。",
+      "metrics": [
+        {
+          "label": "建筑面积",
+          "value": "14 万㎡"
+        },
+        {
+          "label": "实时客流",
+          "value": "6,410 人"
+        },
+        {
+          "label": "车位占用",
+          "value": "61%"
+        },
+        {
+          "label": "今日能耗",
+          "value": "1.2 万 kWh"
+        }
+      ],
+      "amapQuery": "京都亿沣广场"
+    },
+    {
+      "id": "vocational",
+      "name": "聊城职业技术学院",
+      "en": "Liaocheng Vocational College",
+      "layer": "buildings",
+      "district": "newnorth",
+      "pos": [
+        59.1,
+        -89.7
+      ],
+      "height": 0.9,
+      "tag": "高职院校",
+      "desc": "花园北路南校区，北部新区职业教育核心，在校生约 1.6 万人。",
+      "metrics": [
+        {
+          "label": "占地",
+          "value": "1,200 亩"
+        },
+        {
+          "label": "在校生",
+          "value": "16,000 人"
+        },
+        {
+          "label": "实训基地",
+          "value": "62 个"
+        },
+        {
+          "label": "园区能耗",
+          "value": "8,600 kWh"
+        }
+      ],
+      "amapQuery": "聊城职业技术学院"
+    },
+    {
+      "id": "univ",
+      "name": "聊城大学（西校区）",
+      "en": "Liaocheng University · West",
+      "layer": "buildings",
+      "district": "campus",
+      "pos": [
+        46.3,
+        21
+      ],
+      "height": 1.1,
+      "tag": "省属重点高校",
+      "desc": "山东省属综合性大学主校区，湖南路北侧，为区内人才与科研输出主阵地。",
+      "metrics": [
+        {
+          "label": "占地",
+          "value": "2,000 亩"
+        },
+        {
+          "label": "在校生",
+          "value": "36,000 人"
+        },
+        {
+          "label": "实验室",
+          "value": "124 个"
+        },
+        {
+          "label": "园区能耗",
+          "value": "1.8 万 kWh"
+        }
+      ],
+      "amapQuery": "聊城大学西校区"
+    },
+    {
+      "id": "univeast",
+      "name": "聊城大学东校区",
+      "en": "Liaocheng University · East",
+      "layer": "buildings",
+      "district": "campus",
+      "pos": [
+        73.9,
+        28.6
+      ],
+      "height": 1,
+      "tag": "高校组团",
+      "desc": "湖南路 1 号，与西校区隔街相望，承担理工与医学院系教学。",
+      "metrics": [
+        {
+          "label": "占地",
+          "value": "860 亩"
+        },
+        {
+          "label": "在校生",
+          "value": "14,200 人"
+        },
+        {
+          "label": "实验室",
+          "value": "58 个"
+        },
+        {
+          "label": "园区能耗",
+          "value": "9,300 kWh"
+        }
+      ],
+      "amapQuery": "聊城大学东校区"
+    },
+    {
+      "id": "sports",
+      "name": "聊城市体育公园",
+      "en": "Sports Park",
+      "layer": "buildings",
+      "district": "campus",
+      "pos": [
+        65,
+        44.6
+      ],
+      "height": 0.7,
+      "tag": "文体设施",
+      "desc": "“一场两馆”体育综合体，可容纳 3.2 万人，承办省级赛事与大型活动。",
+      "metrics": [
+        {
+          "label": "容纳人数",
+          "value": "32,000 人"
+        },
+        {
+          "label": "今日活动",
+          "value": "2 场"
+        },
+        {
+          "label": "实时人数",
+          "value": "5,120 人"
+        },
+        {
+          "label": "安保等级",
+          "value": "二级"
+        }
+      ],
+      "amapQuery": "聊城市体育公园"
+    },
+    {
+      "id": "dangdai",
+      "name": "当代国际广场",
+      "en": "Modern International Plaza",
+      "layer": "buildings",
+      "district": "hitech",
+      "pos": [
+        132.6,
+        -38.2
+      ],
+      "height": 1.6,
+      "tag": "开发区商务地标",
+      "desc": "东部新城当代路商务集群，是开发区最集中的写字楼与总部楼宇片区。",
+      "metrics": [
+        {
+          "label": "建筑面积",
+          "value": "26 万㎡"
+        },
+        {
+          "label": "入驻企业",
+          "value": "412 家"
+        },
+        {
+          "label": "楼宇入驻率",
+          "value": "88%"
+        },
+        {
+          "label": "今日能耗",
+          "value": "2.4 万 kWh"
+        }
+      ],
+      "amapQuery": "当代商务中心"
+    },
+    {
+      "id": "datacenter",
+      "name": "城市大数据中心",
+      "en": "City Data Center",
+      "layer": "network",
+      "district": "hitech",
+      "pos": [
+        112,
+        -18
+      ],
+      "height": 1,
+      "tag": "算力枢纽 · 平台节点",
+      "desc": "承载全区政务云与视频汇聚平台，机架 3,200 个，PUE 1.28。位置为开发区内的平台演示选址。",
+      "metrics": [
+        {
+          "label": "机架数",
+          "value": "3,200 个"
+        },
+        {
+          "label": "算力",
+          "value": "420 PFLOPS"
+        },
+        {
+          "label": "PUE",
+          "value": "1.28"
+        },
+        {
+          "label": "链路负载",
+          "value": "63%"
+        }
+      ]
+    },
+    {
+      "id": "districtgov",
+      "name": "东昌府区行政中心",
+      "en": "District Government",
+      "layer": "buildings",
+      "district": "south",
+      "pos": [
+        65.4,
+        70.1
+      ],
+      "height": 1.1,
+      "tag": "区级政务",
+      "desc": "松桂路东昌府区人民政府，南部组团的行政服务核心。",
+      "metrics": [
+        {
+          "label": "接入系统",
+          "value": "54 个"
+        },
+        {
+          "label": "日均事项",
+          "value": "2,760 件"
+        },
+        {
+          "label": "办结率",
+          "value": "97.6%"
+        },
+        {
+          "label": "数据吞吐",
+          "value": "1.1 TB/日"
+        }
+      ],
+      "amapQuery": "东昌府区人民政府"
+    },
+    {
+      "id": "hospital",
+      "name": "市人民医院 · 东昌府院区",
+      "en": "People Hospital · Dongchangfu",
+      "layer": "buildings",
+      "district": "south",
+      "pos": [
+        41.3,
+        77.4
+      ],
+      "height": 1.2,
+      "tag": "三级甲等",
+      "desc": "松桂路 128 号区域医疗中心，急救半径覆盖东昌府区南部全域，平均出车响应 8 分钟。",
+      "metrics": [
+        {
+          "label": "开放床位",
+          "value": "2,600 张"
+        },
+        {
+          "label": "今日门诊",
+          "value": "6,842 人次"
+        },
+        {
+          "label": "急救在途",
+          "value": "4 车"
+        },
+        {
+          "label": "床位占用",
+          "value": "89%"
+        }
+      ],
+      "amapQuery": "聊城市人民医院东昌府院区"
+    },
+    {
+      "id": "jiangdi",
+      "name": "姜堤乐园",
+      "en": "Jiangdi Amusement Park",
+      "layer": "tourism",
+      "district": "south",
+      "pos": [
+        10.6,
+        72.9
+      ],
+      "height": 0.35,
+      "tag": "国家 4A 景区",
+      "desc": "徒骇河畔的生态游乐园，王光宇大桥东侧，是城区南部的主要郊游目的地。",
+      "metrics": [
+        {
+          "label": "占地",
+          "value": "1,200 亩"
+        },
+        {
+          "label": "今日客流",
+          "value": "4,180 人"
+        },
+        {
+          "label": "游乐设施",
+          "value": "32 项"
+        },
+        {
+          "label": "安全巡检",
+          "value": "正常"
+        }
+      ],
+      "amapQuery": "姜堤乐园"
+    },
+    {
+      "id": "nanhu",
+      "name": "聊城南湖公园",
+      "en": "South Lake Park",
+      "layer": "tourism",
+      "district": "south",
+      "pos": [
+        -6.5,
+        105.4
+      ],
+      "height": 0.2,
+      "tag": "生态公园",
+      "desc": "南环路水城大道路口的湖体公园，与望岳湖共同构成城区南缘的生态缓冲带。",
+      "metrics": [
+        {
+          "label": "水面面积",
+          "value": "48 万㎡"
+        },
+        {
+          "label": "绿化率",
+          "value": "86%"
+        },
+        {
+          "label": "今日入园",
+          "value": "3,240 人"
+        },
+        {
+          "label": "水质指数",
+          "value": "91 WQI"
+        }
+      ],
+      "amapQuery": "聊城南湖公园"
+    },
+    {
+      "id": "wangyue",
+      "name": "望岳湖森林公园",
+      "en": "Wangyue Lake Forest Park",
+      "layer": "tourism",
+      "district": "south",
+      "pos": [
+        -22.8,
+        131.8
+      ],
+      "height": 0.2,
+      "tag": "旅游度假区",
+      "desc": "江北水城旅游度假区内的大型水面与林地，是场景南界最主要的生态斑块。",
+      "metrics": [
+        {
+          "label": "水面面积",
+          "value": "162 万㎡"
+        },
+        {
+          "label": "林地面积",
+          "value": "2,400 亩"
+        },
+        {
+          "label": "今日入园",
+          "value": "1,860 人"
+        },
+        {
+          "label": "负氧离子",
+          "value": "2,100 个/cm³"
+        }
+      ],
+      "amapQuery": "望岳湖森林公园"
+    },
+    {
+      "id": "station",
+      "name": "聊城站",
+      "en": "Liaocheng Railway Station",
+      "layer": "traffic",
+      "district": "westhub",
+      "pos": [
+        -46.4,
+        -29.4
+      ],
+      "height": 0.5,
+      "tag": "对外枢纽",
+      "desc": "京九铁路与邯济铁路交汇站，位于东昌西路西端，站前广场接驳 21 条公交线路。",
+      "metrics": [
+        {
+          "label": "日发送",
+          "value": "1.9 万人次"
+        },
+        {
+          "label": "实时候车",
+          "value": "2,340 人"
+        },
+        {
+          "label": "接驳公交",
+          "value": "21 条"
+        },
+        {
+          "label": "出租排队",
+          "value": "46 辆"
+        }
+      ],
+      "amapQuery": "聊城站"
+    },
+    {
+      "id": "weststation",
+      "name": "聊城西站",
+      "en": "Liaocheng West Station",
+      "layer": "traffic",
+      "district": "westhub",
+      "pos": [
+        -154.7,
+        27.4
+      ],
+      "height": 0.66,
+      "tag": "高铁门户",
+      "desc": "济郑高铁沿线车站，距光岳楼西南 7.7 km，30 分钟直达济南西，1 小时通达郑州东。",
+      "metrics": [
+        {
+          "label": "日发送",
+          "value": "2.8 万人次"
+        },
+        {
+          "label": "停靠车次",
+          "value": "68 对"
+        },
+        {
+          "label": "换乘时间",
+          "value": "6.5 min"
+        },
+        {
+          "label": "客运准点",
+          "value": "96.1%"
+        }
+      ],
+      "amapQuery": "聊城西站"
+    },
+    {
+      "id": "gaotie",
+      "name": "高铁新区",
+      "en": "High-speed Rail New Town",
+      "layer": "buildings",
+      "district": "westhub",
+      "pos": [
+        -151.5,
+        23.9
+      ],
+      "height": 0.9,
+      "tag": "站城组团",
+      "desc": "环聊城西站规划建设的站城一体组团，与主城区之间尚有约 6 km 的农田间隔。",
+      "metrics": [
+        {
+          "label": "规划面积",
+          "value": "18.6 km²"
+        },
+        {
+          "label": "已建成",
+          "value": "31%"
+        },
+        {
+          "label": "在建项目",
+          "value": "24 个"
+        },
+        {
+          "label": "常住人口",
+          "value": "2.4 万"
+        }
+      ],
+      "amapQuery": "聊城市高铁新区"
+    }
+  ],
+  "urbanBlobs": [
+    {
+      "name": "主城区",
+      "x": 50,
+      "z": -18,
+      "rx": 118,
+      "rz": 122,
+      "w": 1
+    },
+    {
+      "name": "高铁新区",
+      "x": -152,
+      "z": 26,
+      "rx": 30,
+      "rz": 26,
+      "w": 0.85
+    },
+    {
+      "name": "侯营镇",
+      "x": -148,
+      "z": 94,
+      "rx": 11,
+      "rz": 11,
+      "w": 0.55
+    },
+    {
+      "name": "许营镇",
+      "x": 161,
+      "z": 105,
+      "rx": 12,
+      "rz": 12,
+      "w": 0.55
+    },
+    {
+      "name": "望岳湖度假区",
+      "x": -20,
+      "z": 128,
+      "rx": 17,
+      "rz": 15,
+      "w": 0.5
+    }
+  ],
+  "extraRoads": [
+    {
+      "id": "north-gate",
+      "name": "楼北大街 · 北关",
+      "cls": "gate",
+      "w": 1.5,
+      "pts": [
+        [
+          0,
+          -11.850000000000001
+        ],
+        [
+          0,
+          -29
+        ]
+      ]
+    },
+    {
+      "id": "south-gate",
+      "name": "楼南大街 · 南关",
+      "cls": "gate",
+      "w": 1.5,
+      "pts": [
+        [
+          0,
+          11.74
+        ],
+        [
+          0,
+          28.2
+        ]
+      ]
+    },
+    {
+      "id": "east-gate",
+      "name": "楼东大街 · 东关",
+      "cls": "gate",
+      "w": 1.5,
+      "pts": [
+        [
+          11.74,
+          0
+        ],
+        [
+          20.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "west-gate",
+      "name": "楼西大街 · 西关",
+      "cls": "gate",
+      "w": 1.5,
+      "pts": [
+        [
+          -12.99,
+          0
+        ],
+        [
+          -22.5,
+          0
+        ]
+      ]
+    }
+  ],
+  "art": {
+    "ancientCity": {
+      "island": "ancient",
+      "center": [
+        -0.63,
+        -0.06
+      ]
+    }
+  },
+  "demo": {
+    "energyNodes": [
+      {
+        "name": "东昌 220kV 变电站",
+        "pos": [
+          95,
+          -12
+        ],
+        "load": 78,
+        "cap": "220 kV"
+      },
+      {
+        "name": "湖西 110kV 变电站",
+        "pos": [
+          -38,
+          6
+        ],
+        "load": 64,
+        "cap": "110 kV"
+      },
+      {
+        "name": "北城 110kV 变电站",
+        "pos": [
+          30,
+          -95
+        ],
+        "load": 71,
+        "cap": "110 kV"
+      },
+      {
+        "name": "南部产业热电厂",
+        "pos": [
+          55,
+          96
+        ],
+        "load": 86,
+        "cap": "2×135 MW"
+      },
+      {
+        "name": "运河储能电站",
+        "pos": [
+          14,
+          -60
+        ],
+        "load": 42,
+        "cap": "100 MWh"
+      },
+      {
+        "name": "光岳分布式光伏",
+        "pos": [
+          -6,
+          6
+        ],
+        "load": 33,
+        "cap": "12 MWp"
+      },
+      {
+        "name": "高铁新区 110kV 变电站",
+        "pos": [
+          -148,
+          20
+        ],
+        "load": 38,
+        "cap": "110 kV"
+      }
+    ],
+    "envStations": [
+      {
+        "name": "古城站",
+        "pos": [
+          2,
+          3
+        ],
+        "aqi": 52,
+        "pm25": 31
+      },
+      {
+        "name": "湖滨站",
+        "pos": [
+          -20,
+          12
+        ],
+        "aqi": 45,
+        "pm25": 24
+      },
+      {
+        "name": "高新站",
+        "pos": [
+          118,
+          -20
+        ],
+        "aqi": 68,
+        "pm25": 44
+      },
+      {
+        "name": "大学城站",
+        "pos": [
+          58,
+          26
+        ],
+        "aqi": 49,
+        "pm25": 27
+      },
+      {
+        "name": "北部新区站",
+        "pos": [
+          44,
+          -78
+        ],
+        "aqi": 61,
+        "pm25": 39
+      },
+      {
+        "name": "南部园区站",
+        "pos": [
+          48,
+          84
+        ],
+        "aqi": 83,
+        "pm25": 58
+      },
+      {
+        "name": "西站枢纽站",
+        "pos": [
+          -150,
+          26
+        ],
+        "aqi": 57,
+        "pm25": 36
+      }
+    ],
+    "flylines": [
+      {
+        "from": [
+          112,
+          -18
+        ],
+        "to": [
+          0,
+          0
+        ],
+        "label": "古城景区专网"
+      },
+      {
+        "from": [
+          112,
+          -18
+        ],
+        "to": [
+          -46.4,
+          -29.4
+        ],
+        "label": "铁路枢纽干线"
+      },
+      {
+        "from": [
+          112,
+          -18
+        ],
+        "to": [
+          -154.7,
+          27.4
+        ],
+        "label": "高铁站算力链路"
+      },
+      {
+        "from": [
+          112,
+          -18
+        ],
+        "to": [
+          46.3,
+          21
+        ],
+        "label": "教育城域网"
+      },
+      {
+        "from": [
+          112,
+          -18
+        ],
+        "to": [
+          41.3,
+          77.4
+        ],
+        "label": "医疗急救专网"
+      },
+      {
+        "from": [
+          112,
+          -18
+        ],
+        "to": [
+          27.5,
+          -25.9
+        ],
+        "label": "政务云主链路"
+      },
+      {
+        "from": [
+          112,
+          -18
+        ],
+        "to": [
+          -24.5,
+          15.4
+        ],
+        "label": "文旅演艺回传"
+      },
+      {
+        "from": [
+          27.5,
+          -25.9
+        ],
+        "to": [
+          65.4,
+          70.1
+        ],
+        "label": "市区两级政务链路"
+      },
+      {
+        "from": [
+          112,
+          -18
+        ],
+        "to": [
+          26.6,
+          -76.8
+        ],
+        "label": "北部新区商圈专线"
+      }
+    ],
+    "odFlows": [
+      {
+        "from": [
+          45,
+          -85
+        ],
+        "to": [
+          115,
+          0
+        ],
+        "label": "北部新区 → 东部新城",
+        "volume": 8.6
+      },
+      {
+        "from": [
+          -60,
+          0
+        ],
+        "to": [
+          32,
+          -22
+        ],
+        "label": "西部枢纽 → 运河商务",
+        "volume": 6.2
+      },
+      {
+        "from": [
+          35,
+          92
+        ],
+        "to": [
+          32,
+          -22
+        ],
+        "label": "南部产业 → 运河商务",
+        "volume": 4.4
+      },
+      {
+        "from": [
+          58,
+          34
+        ],
+        "to": [
+          32,
+          -22
+        ],
+        "label": "大学科教 → 运河商务",
+        "volume": 7.1
+      },
+      {
+        "from": [
+          -60,
+          0
+        ],
+        "to": [
+          115,
+          0
+        ],
+        "label": "西部枢纽 → 东部新城",
+        "volume": 5.3
+      },
+      {
+        "from": [
+          -12,
+          8
+        ],
+        "to": [
+          -0.6,
+          0
+        ],
+        "label": "湖滨文旅 → 古城核心",
+        "volume": 3.8
+      },
+      {
+        "from": [
+          115,
+          0
+        ],
+        "to": [
+          58,
+          34
+        ],
+        "label": "东部新城 → 大学科教",
+        "volume": 3.2
+      },
+      {
+        "from": [
+          32,
+          -22
+        ],
+        "to": [
+          35,
+          92
+        ],
+        "label": "运河商务 → 南部产业",
+        "volume": 2.9
+      },
+      {
+        "from": [
+          45,
+          -85
+        ],
+        "to": [
+          32,
+          -22
+        ],
+        "label": "北部新区 → 运河商务",
+        "volume": 6.8
+      }
+    ],
+    "events": [
+      {
+        "level": "info",
+        "source": "traffic",
+        "text": "东昌路与柳园路交叉口信号配时已自动优化",
+        "pos": [
+          27,
+          -18
+        ]
+      },
+      {
+        "level": "warn",
+        "source": "tourism",
+        "text": "古城楼东大街人流密度达到黄色预警阈值",
+        "pos": [
+          6,
+          0.4
+        ]
+      },
+      {
+        "level": "info",
+        "source": "tourism",
+        "text": "光岳楼结构健康监测数据回传正常",
+        "pos": [
+          0,
+          0
+        ]
+      },
+      {
+        "level": "bad",
+        "source": "security",
+        "text": "兴华路 K3+200 监控点位离线",
+        "pos": [
+          38,
+          -48
+        ]
+      },
+      {
+        "level": "info",
+        "source": "environment",
+        "text": "东昌湖水质在线监测：溶解氧 7.8mg/L，达标",
+        "pos": [
+          -14,
+          14
+        ]
+      },
+      {
+        "level": "warn",
+        "source": "environment",
+        "text": "南部产业区 PM2.5 小时均值升至 62μg/m³",
+        "pos": [
+          48,
+          84
+        ]
+      },
+      {
+        "level": "info",
+        "source": "traffic",
+        "text": "万达广场地下车库空余车位 428 个",
+        "pos": [
+          44,
+          -30
+        ]
+      },
+      {
+        "level": "info",
+        "source": "traffic",
+        "text": "聊城西站进站客流平稳，安检通道全开",
+        "pos": [
+          -154.7,
+          27.4
+        ]
+      },
+      {
+        "level": "warn",
+        "source": "energy",
+        "text": "东昌 220kV 变电站负荷率 82%，进入重载",
+        "pos": [
+          95,
+          -12
+        ]
+      },
+      {
+        "level": "info",
+        "source": "network",
+        "text": "运河商务区 5G 基站扩容完成，接入 12 个小区",
+        "pos": [
+          32,
+          -22
+        ]
+      },
+      {
+        "level": "info",
+        "source": "medical",
+        "text": "市人民医院急救车 3 台在途，平均响应 7.4 分钟",
+        "pos": [
+          41.3,
+          77.4
+        ]
+      },
+      {
+        "level": "bad",
+        "source": "traffic",
+        "text": "二环东路发生轻微追尾，交警 6 分钟到场",
+        "pos": [
+          82,
+          4
+        ]
+      },
+      {
+        "level": "info",
+        "source": "security",
+        "text": "山陕会馆消防物联感知设备自检通过",
+        "pos": [
+          19,
+          11.6
+        ]
+      },
+      {
+        "level": "info",
+        "source": "energy",
+        "text": "聊城大学片区供热管网压力正常",
+        "pos": [
+          58,
+          34
+        ]
+      },
+      {
+        "level": "warn",
+        "source": "12345",
+        "text": "柳园北路沿街占道经营，市民热线投诉",
+        "pos": [
+          24,
+          -40
+        ]
+      },
+      {
+        "level": "bad",
+        "source": "environment",
+        "text": "徒骇河南岸疑似排污口异常排放",
+        "pos": [
+          70,
+          60
+        ]
+      }
+    ]
+  }
+}

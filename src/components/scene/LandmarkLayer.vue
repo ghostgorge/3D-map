@@ -1,8 +1,8 @@
 <script setup>
 /**
  * 地标图层（层级 3 的核心入口）
- * 光岳楼 / 铁塔 / 山陕会馆 / 水城明珠 用专门的程序化模型，
- * 其余地标用带发光冠的塔楼体块。每个地标下方带扩散光环与光柱。
+ * 城市包里带 model 字段的地标用专门的程序化模型（东昌府区：光岳楼 / 铁塔 / 山陕会馆 / 水城明珠），
+ * 其余地标用带发光冠的塔楼体块。hero 地标是场景锚点：始终显示、远距离可见、宝顶缓慢自转。每个地标下方带扩散光环与光柱。
  *
  * 注：为在 10km 尺度下保持可读性，地标体量做了约 4~6 倍夸张。
  *
@@ -13,7 +13,7 @@ import { onBeforeUnmount, watch, watchEffect } from 'vue'
 import { useLoop } from '@tresjs/core'
 import * as THREE from 'three'
 
-import { LANDMARKS } from '@/data/city.js'
+import { LANDMARKS, islandAt } from '@/data/city.js'
 import { createBeamMaterial, createPulseRingMaterial, ClockBus } from '@/three/shaders.js'
 import {
   buildGuangyueTower,
@@ -45,27 +45,27 @@ for (const lm of LANDMARKS) {
   const [x, z] = lm.pos
   const color = LAYER_COLOR[lm.layer] ?? '#00e5ff'
   const g = new THREE.Group()
-  g.position.set(x, 0.34, z)
+  g.position.set(x, 0, z)
 
   let model
-  switch (lm.id) {
-    case 'guangyue':
+  switch (lm.model) {
+    case 'guangyue-tower':
       model = buildGuangyueTower(1.15)
       break
-    case 'tieta':
+    case 'iron-pagoda':
       model = buildIronPagoda(1.0)
       break
-    case 'shanshan':
+    case 'guild-hall':
       model = buildGuildHall(0.9)
       break
-    case 'pearl':
+    case 'pearl-theatre':
       model = buildPearlTheatre(1.0)
       break
     default:
       model = buildTowerLandmark(lm.height * 3.4, color, 1.0)
   }
-  // 非古城岛上的地标贴地
-  if (Math.abs(x) > 10 || Math.abs(z) > 10) g.position.y = 0
+  // 落在抬高的岛屿台地上（如古城岛）的地标跟着抬高，其余贴地
+  g.position.y = islandAt(x, z)?.raise ?? 0
   g.add(model)
 
   const modelH = model.userData.height ?? lm.height * 4
@@ -116,7 +116,7 @@ for (const lm of LANDMARKS) {
     `lm:${lm.id}`,
     [x, modelH + 1.6, z],
     { ...lm, modelH },
-    { kind: 'landmark', maxDist: lm.id === 'guangyue' ? 400 : 165 },
+    { kind: 'landmark', maxDist: lm.hero ? 400 : 165 },
   )
 }
 
@@ -149,17 +149,17 @@ watch(
         `lm:${e.lm.id}`,
         [rx, e.modelH + 1.6, rz],
         { ...e.lm, modelH: e.modelH, gis: true },
-        { kind: 'landmark', maxDist: e.lm.id === 'guangyue' ? 400 : 165 },
+        { kind: 'landmark', maxDist: e.lm.hero ? 400 : 165 },
       )
     }
   },
   { immediate: true },
 )
 
-/* 图层开关：地标按其所属功能模块显隐（光岳楼始终保留，它是场景锚点） */
+/* 图层开关：地标按其所属功能模块显隐（hero 地标始终保留，它是场景锚点） */
 watchEffect(() => {
   for (const e of entries) {
-    e.group.visible = e.lm.id === 'guangyue' || state.layers[e.lm.layer] !== false
+    e.group.visible = !!e.lm.hero || state.layers[e.lm.layer] !== false
   }
 })
 
@@ -177,8 +177,8 @@ watchEffect(() => {
 const { onBeforeRender } = useLoop()
 onBeforeRender(({ elapsed }) => {
   bus.tick(elapsed)
-  // 光岳楼宝顶缓慢自转，作为场景的“心跳”
-  const gy = entries.find((e) => e.lm.id === 'guangyue')
+  // hero 地标（东昌府区为光岳楼）缓慢摆动，作为场景的“心跳”
+  const gy = entries.find((e) => e.lm.hero)
   if (gy) gy.group.rotation.y = Math.sin(elapsed * 0.08) * 0.06
 })
 

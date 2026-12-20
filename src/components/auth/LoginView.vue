@@ -12,6 +12,7 @@ import PasswordForm from './PasswordForm.vue'
 import { MOCK, useAuth } from '@/composables/useAuth.js'
 import { DEPT_MAP } from '@/data/org.js'
 import { ROLES } from '@/data/roles.js'
+import { CITY_PKG } from '@/data/city.js'
 
 defineProps({
   // 场景已加载过（退出 / 过期后重新登录）：盖在场景上面
@@ -66,7 +67,7 @@ const subtitle = (a) => [ROLES[a.role]?.label, a.dept && DEPT_MAP[a.dept]?.name]
   <div class="login" :class="{ overlay }">
     <div class="login-card">
       <div class="login-brand">
-        <h1>聊城 · 东昌府区</h1>
+        <h1>{{ CITY_PKG.brand.short }}</h1>
         <p>智慧城市三维可视化平台</p>
         <span>SMART CITY DIGITAL TWIN PLATFORM</span>
       </div>

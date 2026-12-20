@@ -1,4 +1,5 @@
-# 后端镜像。构建上下文是仓库根目录：服务端直接复用 src/data 与 src/gis/projection.js
+# 后端镜像。构建上下文是仓库根目录：服务端直接复用 src/data、src/gis/projection.js 与城市包 cities/
+# 选哪个城市由运行时环境变量 CITY 决定（默认 dongchangfu），镜像里带上全部城市包
 FROM node:22-alpine
 WORKDIR /app
 
@@ -8,6 +9,7 @@ RUN cd server && npm ci --omit=dev --registry=$NPM_REGISTRY --replace-registry-h
 
 COPY src/data src/data
 COPY src/gis/projection.js src/gis/projection.js
+COPY cities cities
 COPY server/src server/src
 COPY server/db server/db
 

@@ -34,7 +34,7 @@ const visible = computed(() => {
     // 行政区划标签跟随 GIS 图层开关
     if (l.kind === 'street') return state.layers.gis !== false
     // 地标标签跟随其功能图层开关
-    return l.data.id === 'guangyue' || state.layers[l.data.layer] !== false
+    return !!l.data.hero || state.layers[l.data.layer] !== false
   })
 })
 

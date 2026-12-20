@@ -4,7 +4,8 @@
  * 方岛台地 + 城墙与四门角楼 + 十字大街，
  * 是整个场景的视觉与叙事中心（光岳楼由 LandmarkLayer 放置于原点）。
  *
- * 岛的轮廓取自 GIS 实测（ANCIENT_RING，1.26km × 1.20km）。
+ * 只在城市包声明了 art.ancientCity 时渲染（CityScene 判断），岛的轮廓取自
+ * 该声明指向的岛屿（东昌府区：GIS 实测古城岛，1.26km × 1.20km）。
  * 真实古城并非以光岳楼为几何中心，西墙比东墙离楼更远一些，
  * 这个偏心是真实的，不要"修正"成正方形。
  */
@@ -12,14 +13,14 @@ import { onBeforeUnmount } from 'vue'
 import { useLoop } from '@tresjs/core'
 import * as THREE from 'three'
 
-import { ANCIENT_RING, CITY } from '@/data/city.js'
+import { CITY, CITY_PKG, WATER } from '@/data/city.js'
 import { createFlowMaterial, createWallMaterial, ClockBus } from '@/three/shaders.js'
 import { polygonGeometry, ribbonGeometry, wallGeometry } from '@/three/geo.js'
 
 const bus = new ClockBus()
 const root = new THREE.Group()
 const IB = CITY.island
-const RING = ANCIENT_RING
+const RING = WATER.islands.find((i) => i.id === CITY_PKG.art.ancientCity.island).ring
 const LOOP = [...RING, RING[0]]
 const DECK = 0.34 // 台地标高
 

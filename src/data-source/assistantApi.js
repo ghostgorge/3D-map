@@ -6,9 +6,9 @@
  */
 import { DATA_CONFIG } from './config.js'
 import { apiUrl, requestJson } from './http.js'
-import { planOffline } from '@/data/assistant.js'
+import { assistantSuggestions, planOffline } from '@/data/assistant.js'
 
-const SUGGESTIONS = ['带我去光岳楼', '只看交通流量和事件处置', '现在有哪些超时告警？', '生成一份全域运行简报']
+const SUGGESTIONS = assistantSuggestions()
 const url = (p) => apiUrl(DATA_CONFIG.base, p)
 
 const server = {

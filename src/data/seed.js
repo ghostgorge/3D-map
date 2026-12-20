@@ -13,7 +13,7 @@
  * 本文件不依赖浏览器或 Vite，Node 下可直接 import。
  */
 
-import { ENERGY_NODES, ENV_STATIONS, OD_FLOWS, generateCameras, mulberry32 } from './city.js'
+import { CITY_PKG, ENERGY_NODES, ENV_STATIONS, OD_FLOWS, generateCameras, mulberry32 } from './city.js'
 import { DEPARTMENTS, defaultDept } from './org.js'
 import { alarmStats, applyAction, deadlineFor } from './workflow.js'
 
@@ -69,24 +69,8 @@ export function seedOd() {
  * 事件模板：level 为 info / warn / bad。warn、bad 走处置流程（见 workflow.js），直到办结前都计入「实时告警」。
  * pos 是演示用的大致位置（场景坐标），用于在三维场景里标点。
  */
-export const EVENT_TEMPLATES = [
-  { level: 'info', source: 'traffic', text: '东昌路与柳园路交叉口信号配时已自动优化', pos: [27, -18] },
-  { level: 'warn', source: 'tourism', text: '古城楼东大街人流密度达到黄色预警阈值', pos: [6, 0.4] },
-  { level: 'info', source: 'tourism', text: '光岳楼结构健康监测数据回传正常', pos: [0, 0] },
-  { level: 'bad', source: 'security', text: '兴华路 K3+200 监控点位离线', pos: [38, -48] },
-  { level: 'info', source: 'environment', text: '东昌湖水质在线监测：溶解氧 7.8mg/L，达标', pos: [-14, 14] },
-  { level: 'warn', source: 'environment', text: '南部产业区 PM2.5 小时均值升至 62μg/m³', pos: [48, 84] },
-  { level: 'info', source: 'traffic', text: '万达广场地下车库空余车位 428 个', pos: [44, -30] },
-  { level: 'info', source: 'traffic', text: '聊城西站进站客流平稳，安检通道全开', pos: [-154.7, 27.4] },
-  { level: 'warn', source: 'energy', text: '东昌 220kV 变电站负荷率 82%，进入重载', pos: [95, -12] },
-  { level: 'info', source: 'network', text: '运河商务区 5G 基站扩容完成，接入 12 个小区', pos: [32, -22] },
-  { level: 'info', source: 'medical', text: '市人民医院急救车 3 台在途，平均响应 7.4 分钟', pos: [41.3, 77.4] },
-  { level: 'bad', source: 'traffic', text: '二环东路发生轻微追尾，交警 6 分钟到场', pos: [82, 4] },
-  { level: 'info', source: 'security', text: '山陕会馆消防物联感知设备自检通过', pos: [19, 11.6] },
-  { level: 'info', source: 'energy', text: '聊城大学片区供热管网压力正常', pos: [58, 34] },
-  { level: 'warn', source: '12345', text: '柳园北路沿街占道经营，市民热线投诉', pos: [24, -40] },
-  { level: 'bad', source: 'environment', text: '徒骇河南岸疑似排污口异常排放', pos: [70, 60] },
-]
+// 事件模板（文字与位置）来自城市包 demo.events，见 docs/CITY-PACKAGE.md
+export const EVENT_TEMPLATES = CITY_PKG.demo.events
 
 let eventSeq = 0
 /**

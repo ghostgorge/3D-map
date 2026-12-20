@@ -14,9 +14,12 @@
  *   明文模式（仅本地调试）：设置了 VITE_AMAP_SECURITY_CODE 时沿用旧方式，密钥随前端代码下发。
  */
 
+import { CITY_PKG } from '@/data/city.js'
+
 const KEY = import.meta.env.VITE_AMAP_KEY?.trim() || ''
 const SECURITY_CODE = import.meta.env.VITE_AMAP_SECURITY_CODE?.trim() || ''
-export const ADCODE = import.meta.env.VITE_AMAP_ADCODE?.trim() || '371502'
+// 行政区 adcode 默认取城市包，VITE_AMAP_ADCODE 只用于临时调试
+export const ADCODE = import.meta.env.VITE_AMAP_ADCODE?.trim() || CITY_PKG.adcode
 
 export const hasAmapKey = () => KEY.length > 0
 

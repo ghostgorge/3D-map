@@ -10,7 +10,17 @@
  * 服务端从仓库 + 配置合并得到；前端 mock 模式（没有后端）从 useDataStore / useSiteConfig 得到。
  * 这样「目标找不到」「图层被停用」这类判断只有一份实现。
  */
-import { districtAt } from './city.js'
+import { CITY_PKG, LANDMARKS, districtAt } from './city.js'
+
+// 「聊城市人民政府」→ 也认「人民政府」；按城市包的 city 字段去掉市名前缀
+const CITY_PREFIX = new RegExp(`^${CITY_PKG.city.replace(/市$/, '')}(市)?`)
+const DISTRICTS_HINT = CITY_PKG.districts.at(-1)?.name ?? '某个片区'
+const SCOPE_ALL = `${CITY_PKG.name}全域`
+/** 推荐问法：第一条用 hero 地标（城市包里标了 hero 的那个） */
+export function assistantSuggestions() {
+  const hero = LANDMARKS.find((l) => l.hero) ?? LANDMARKS[0]
+  return [hero ? `带我去${hero.name.split(/\s*·\s*/)[0]}` : '回到全域', '只看交通流量和事件处置', '现在有哪些超时告警？', '生成一份全域运行简报']
+}
 import { STATUS_META, alarmStats, isActive, isAlarm, isOverdue } from './workflow.js'
 import { DEPT_MAP, SOURCE_NAMES } from './org.js'
 import { formatCard } from './siteConfig.js'
@@ -119,7 +129,7 @@ function oneOf(v, name, allowed) {
 function flyTo(input, ctx) {
   const type = oneOf(input.target_type, 'target_type', ['landmark', 'district', 'alarm', 'city'])
   const id = str(input.target_id ?? '', 'target_id')
-  if (type === 'city') return { result: { ok: true, target: '东昌府区全域' }, action: { type: 'fly_to', target_type: 'city', id: '', name: '东昌府区全域' } }
+  if (type === 'city') return { result: { ok: true, target: SCOPE_ALL }, action: { type: 'fly_to', target_type: 'city', id: '', name: SCOPE_ALL } }
 
   if (type === 'alarm') {
     const e = ctx.events.find((x) => x.id === id)
@@ -260,7 +270,7 @@ function generateBrief(input, ctx) {
   return {
     result: {
       generatedAt: new Date(now).toISOString(),
-      scope: d ? d.name : '东昌府区全域',
+      scope: d ? d.name : SCOPE_ALL,
       focus,
       metrics: (FOCUS_KEYS[focus] ? metrics.filter((x) => FOCUS_KEYS[focus].includes(x.key)) : metrics).map(({ key: _k, ...x }) => x),
       alarms: {
@@ -273,7 +283,7 @@ function generateBrief(input, ctx) {
       },
       ...(d && { district: { name: d.name, area: d.area, population: d.population, intro: d.intro, metrics: (d.metrics ?? []).map((x) => `${x.label} ${x.value}${x.unit ? ' ' + x.unit : ''}`) } }),
     },
-    action: { type: 'brief', scope: d ? d.name : '东昌府区全域' },
+    action: { type: 'brief', scope: d ? d.name : SCOPE_ALL },
   }
 }
 
@@ -298,7 +308,7 @@ export function executeTool(name, input, ctx) {
 /* ------------------------------------------------------------------ *
  * 系统提示
  * ------------------------------------------------------------------ */
-const RULES = `你是聊城市东昌府区三维城市运行平台的 AI 助手，嵌在指挥大屏的侧边面板里。使用者是值班员、领导和各部门处置人员。
+const RULES = `你是${CITY_PKG.city}${CITY_PKG.name}三维城市运行平台的 AI 助手，嵌在指挥大屏的侧边面板里。使用者是值班员、领导和各部门处置人员。
 
 你可以：
 - 用 fly_to 把镜头飞到地标、片区、告警点位，或回到全域；
@@ -384,21 +394,13 @@ function mentionedLayers(text, ctx) {
   return out.filter((a) => !out.some((b) => b !== a && b.hit.length > a.hit.length && b.hit.includes(a.hit))).map((x) => x.id)
 }
 
-// 片区的口头叫法（离线模式用）
-const DISTRICT_ALIASES = {
-  ancient: ['古城'],
-  lakeside: ['东昌湖', '湖滨'],
-  campus: ['科教', '大学城'],
-  oldtown: ['运河商务', '商务区', '老城'],
-  newnorth: ['北部新区', '北区'],
-  hitech: ['高新区', '高新', '东部新城'],
-  south: ['南部', '制造区'],
-  westhub: ['西部枢纽', '枢纽区'],
-}
+// 片区 / 地标的口头叫法（离线模式用）来自城市包的 aliases 字段。
+// ctx 里的片区是合并过后台配置的副本，不一定带 aliases，所以按 id 再查一次城市包
+const ALIASES = Object.fromEntries([...CITY_PKG.districts, ...CITY_PKG.landmarks].filter((x) => x.aliases).map((x) => [x.id, x.aliases]))
 
 function shortNames(x) {
   const n = x.name.replace(/[（(].*?[)）]/g, '').split(/\s*·\s*/)[0]
-  return [x.name, n, x.short, n.replace(/^聊城(市)?/, ''), ...(DISTRICT_ALIASES[x.id] ?? [])].filter((s) => s && s.length >= 2)
+  return [x.name, n, x.short, n.replace(CITY_PREFIX, ''), ...(x.aliases ?? ALIASES[x.id] ?? [])].filter((s) => s && s.length >= 2)
 }
 function mentioned(list, text) {
   let best = null
@@ -502,7 +504,7 @@ export function planOffline(message, ctx) {
 
   if (!replies.length) {
     replies.push(
-      '离线模式只支持几类常用指令，例如：「带我去光岳楼」「进入南部先进制造区」「只看交通和事件处置」「关闭人口密度」「有哪些超时告警」「生成运行简报」。',
+      `离线模式只支持几类常用指令，例如：「${assistantSuggestions()[0]}」「进入${DISTRICTS_HINT}」「只看交通和事件处置」「关闭人口密度」「有哪些超时告警」「生成运行简报」。`,
     )
   }
   return { reply: replies.join('\n'), actions, tools, offline: true }

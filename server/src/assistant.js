@@ -22,7 +22,7 @@
 import { randomUUID } from 'node:crypto'
 import Anthropic from '@anthropic-ai/sdk'
 
-import { ASSISTANT_TOOLS, buildSystemPrompt, describeView, executeTool, planOffline } from '../../src/data/assistant.js'
+import { ASSISTANT_TOOLS, assistantSuggestions, buildSystemPrompt, describeView, executeTool, planOffline } from '../../src/data/assistant.js'
 import { indexOverrides, mergeKind } from '../../src/data/siteConfig.js'
 import { defaultsFor } from '../../src/data/siteDefaults.js'
 
@@ -83,7 +83,7 @@ export function setupAssistantRoutes(app, { repo, config, guard }) {
     enabled: mode !== 'off',
     mode,
     ...(mode === 'claude' && { model: config.assistantModel }),
-    suggestions: ['带我去光岳楼', '只看交通流量和事件处置', '现在有哪些超时告警？', '生成一份全域运行简报'],
+    suggestions: assistantSuggestions(),
   }))
 
   app.delete('/api/v1/assistant/conversations/:id', { preHandler: guard }, async (req) => {

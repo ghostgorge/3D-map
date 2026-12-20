@@ -1,5 +1,5 @@
 import { computed, reactive, readonly } from 'vue'
-import { DISTRICT_MAP, LAYERS } from '@/data/city.js'
+import { CITY, CITY_PKG, DISTRICT_MAP, LAYERS } from '@/data/city.js'
 import { useDataStore } from '@/composables/useDataStore.js'
 import { useSiteConfig } from '@/composables/useSiteConfig.js'
 
@@ -11,7 +11,7 @@ const site = useSiteConfig()
  * 全局单例状态：层级导航 + 图层显隐 + 选中对象 + 实时指标。
  *
  * 层级模型（“分层级具体显示”）：
- *   L1 全域总览  city    —— 俯瞰东昌府区全境，只显示片区轮廓与主干骨架
+ *   L1 全域总览  city    —— 俯瞰全区全境，只显示片区轮廓与主干骨架
  *   L2 片区详情  district —— 聚焦某片区，建筑起竖、周边淡出
  *   L3 单体详情  entity  —— 聚焦单个建筑 / 地标，弹出详细数据卡
  */
@@ -123,7 +123,7 @@ const activeDistrictObj = computed(() =>
 )
 
 const breadcrumb = computed(() => {
-  const crumbs = [{ label: '东昌府区 · 全域', action: backToCity }]
+  const crumbs = [{ label: `${CITY_PKG.name} · 全域`, action: backToCity }]
   if (state.activeDistrict) {
     const d = activeDistrictObj.value
     crumbs.push({ label: d.name, action: () => enterDistrict(d.id) })
@@ -138,7 +138,7 @@ const breadcrumb = computed(() => {
 const cameraGoal = computed(() => {
   // GIS 全域：把整个行政区装进视野（由 BottomBar 触发）
   if (state.level === 'gis') {
-    return { pos: [-10, 700, 860], target: [-10, 0, -55] }
+    return CITY.camera.overview
   }
   // 事件点位多在密集城区：拉高、拉远一些俯看，标记才不会被周围楼宇挡住
   if (state.level === 'entity' && state.selected?.kind === 'incident' && state.selected.pos) {
@@ -153,9 +153,9 @@ const cameraGoal = computed(() => {
   if (state.level === 'district' && activeDistrictObj.value) {
     return activeDistrictObj.value.focus
   }
-  // 全城视角对准建成区重心而非原点 —— 古城偏在城区西侧，
-  // 以光岳楼为中心取景会让一半画面落在东部农田上。
-  return { pos: [45, 200, 285], target: [45, 0, -18] }
+  // 全城视角对准建成区重心而非原点（城市包 camera.home）——
+  // 东昌府区的古城偏在城区西侧，以光岳楼为中心取景会让一半画面落在东部农田上。
+  return CITY.camera.home
 })
 
 /** 建筑透明度权重：非当前片区在下钻时淡出 */

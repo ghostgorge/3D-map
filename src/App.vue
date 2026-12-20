@@ -20,6 +20,7 @@ import { useViewportGuard } from '@/composables/useViewportGuard.js'
 import { useDiagnostics } from '@/composables/useDiagnostics.js'
 import { useIncidents } from '@/composables/useIncidents.js'
 import { useAssistant } from '@/composables/useAssistant.js'
+import { CITY_PKG, WATER } from '@/data/city.js'
 
 const { state, startFeed, stopFeed } = useCityStore()
 const { ui: incidentUi } = useIncidents()
@@ -41,8 +42,8 @@ const stage = ref('初始化三维渲染管线')
 
 const stages = [
   '初始化三维渲染管线',
-  '加载东昌府区地理底座',
-  '构建东昌湖与运河水系',
+  `加载${CITY_PKG.name}地理底座`,
+  `构建${[...WATER.areas, ...WATER.rivers].map((w) => w.name).filter(Boolean).slice(0, 3).join('、') || '河湖'}水系`,
   '生成全区建筑白模与天际线',
   '接入路网与交通流数据',
   '汇聚安防 · 能源 · 环境图层',
@@ -136,7 +137,7 @@ const gl = {
             color: transparent;
           "
         >
-          聊城 · 东昌府区
+          {{ CITY_PKG.brand.short }}
         </div>
         <div style="font-size: 11px; letter-spacing: 0.42em; color: #4d8bb0; margin-top: 8px">
           SMART CITY DIGITAL TWIN PLATFORM

@@ -5,7 +5,7 @@
  * 不与任何其他坐标系的数据混用，所以不需要转 WGS-84 —— 保持 GCJ-02
  * 内部自洽即可，也避免引入偏移纠正带来的额外误差。
  *
- * 投影方式：以原点（光岳楼）为切点的等距圆柱投影（Equirectangular）。
+ * 投影方式：以原点（城市包 origin，东昌府区为光岳楼）为切点的等距圆柱投影（Equirectangular）。
  * 在 ±10km 这个尺度上，它与 Web Mercator 的差异不足 0.1%，
  * 但没有 Mercator 的纬度拉伸，量算面积和距离更直观。
  */
@@ -13,21 +13,23 @@
 const R = 6378137 // WGS-84 长半轴，米
 const DEG = Math.PI / 180
 
+import { CITY_PKG } from '../data/cityPackage.js'
+
 /**
- * 场景原点 = 光岳楼，坐标为高德 PlaceSearch 实测值（GCJ-02）。
- * 必须与 src/data/geometry.js 生成时用的原点一致，否则 GIS 图层
- * 会和内置的水系/路网整体错位。
+ * 场景原点 = 城市包 city.json 的 origin（GCJ-02）。
+ * geometry.json 由 scripts/build-city.js 以同一个原点生成，两者必须一致，
+ * 否则 GIS 图层会和内置的水系/路网整体错位。VITE_ORIGIN_* 只用于临时调试。
  */
 // import.meta.env 只在 Vite 里存在；本文件也会被 server/ 在 Node 下直接导入，
 // 那时退回进程环境变量。
 const ENV = import.meta.env ?? globalThis.process?.env ?? {}
 export const ORIGIN = {
-  lng: Number(ENV.VITE_ORIGIN_LNG) || 115.969858,
-  lat: Number(ENV.VITE_ORIGIN_LAT) || 36.444224,
+  lng: Number(ENV.VITE_ORIGIN_LNG) || CITY_PKG.origin.lng,
+  lat: Number(ENV.VITE_ORIGIN_LAT) || CITY_PKG.origin.lat,
 }
 
-/** 1 单位 = 50 米，与 data/city.js 保持一致 */
-export const METERS_PER_UNIT = 50
+/** 1 单位对应的米数，来自城市包（默认 50） */
+export const METERS_PER_UNIT = CITY_PKG.metersPerUnit
 
 // 该纬度上 1° 经度对应的米数（随纬度收缩）
 const mPerDegLng = () => R * DEG * Math.cos(ORIGIN.lat * DEG)

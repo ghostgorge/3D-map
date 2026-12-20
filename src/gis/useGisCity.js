@@ -2,12 +2,13 @@ import { reactive, readonly } from 'vue'
 import { ADCODE, fetchDistrict, fetchPlaces, hasAmapKey } from './amap.js'
 import { ringMetrics, ringToScene, simplify } from './projection.js'
 import { rasterVoronoi } from './voronoi.js'
+import { CITY_PKG } from '@/data/city.js'
 
 /**
  * 高德 GIS 数据接入（全局单例）
  *
  * 官方确实提供的：
- *   · 东昌府区真实行政边界多边形（实测 960 个点）
+ *   · 当前城市真实行政边界多边形（东昌府区实测 960 个点）
  *   · 23 个下辖街道/镇的真实中心点
  *   · 地标 POI 的真实经纬度
  *
@@ -43,45 +44,18 @@ const state = reactive({
 })
 
 /** 城市三维模型覆盖的半径（场景单位）。超出的街道只做标注，不参与下钻。 */
-const URBAN_RADIUS = 110
+const URBAN_RADIUS = CITY_PKG.urbanRadius
 
 let started = false
 
 /**
- * 需要用真实坐标校准的地标：内部 id → 高德检索关键字。
+ * 需要用真实坐标校准的地标：城市包里每个地标的 amapQuery（高德检索关键字）。
  *
  * ⚠ 关键字必须能唯一命中那个地标本体，否则 LandmarkLayer 的 15 单位吸附阈值
- * 会把地标拉到同名的别处去。踩过的两个坑：
- *   · '聊城铁塔' 首条命中的是「铁塔商城」，离宋代铁塔只有 325m —— 在阈值以内，
- *     会被静默吸附成一家商场，所以改用「聊城市铁塔文化博物馆」。
- *   · '聊城大学' 命中的是东校区，而 univ 指的是西校区，必须写全校区名。
- * datacenter 是平台演示节点，没有对应 POI，不参与校准。
+ * 会把地标拉到同名的别处去（例子见 docs/CITY-PACKAGE.md「amapQuery」）。
+ * 没有 amapQuery 的地标（如平台演示节点）不参与校准。
  */
-const PLACE_QUERIES = {
-  guangyue: '光岳楼',
-  shanshan: '山陕会馆',
-  tieta: '聊城市铁塔文化博物馆',
-  pearl: '水城明珠',
-  kongfansen: '孔繁森同志纪念馆',
-  gov: '聊城市人民政府',
-  zhenhua: '振华五星百货',
-  lcpark: '聊城公园',
-  wanda: '万达广场',
-  yifeng: '京都亿沣广场',
-  vocational: '聊城职业技术学院',
-  univ: '聊城大学西校区',
-  univeast: '聊城大学东校区',
-  sports: '聊城市体育公园',
-  dangdai: '当代商务中心',
-  districtgov: '东昌府区人民政府',
-  hospital: '聊城市人民医院东昌府院区',
-  jiangdi: '姜堤乐园',
-  nanhu: '聊城南湖公园',
-  wangyue: '望岳湖森林公园',
-  station: '聊城站',
-  weststation: '聊城西站',
-  gaotie: '聊城市高铁新区',
-}
+const PLACE_QUERIES = Object.fromEntries(CITY_PKG.landmarks.filter((l) => l.amapQuery).map((l) => [l.id, l.amapQuery]))
 
 export async function initGis() {
   if (started) return

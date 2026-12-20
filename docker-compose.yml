@@ -48,6 +48,8 @@ services:
       # AI 城市助手（阶段 5）：不填为离线模式
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ASSISTANT_EFFORT: ${ASSISTANT_EFFORT:-low}
+      # 城市包（阶段 6）：cities/<id>/，前后端必须一致
+      CITY: ${CITY:-dongchangfu}
     depends_on:
       db:
         condition: service_healthy
@@ -60,6 +62,7 @@ services:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
         VITE_DATA_SOURCE: ws
         VITE_AMAP_KEY: ${VITE_AMAP_KEY:-}
+        VITE_CITY: ${CITY:-dongchangfu}
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8080}:80"

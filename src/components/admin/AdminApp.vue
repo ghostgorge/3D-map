@@ -17,6 +17,7 @@ import PasswordDialog from '@/components/auth/PasswordDialog.vue'
 import { MOCK, useAuth } from '@/composables/useAuth.js'
 import { configApi } from '@/data-source/configApi.js'
 import { KIND_META } from '@/data/siteConfig.js'
+import { CITY_PKG } from '@/data/city.js'
 import './admin.css'
 
 const { session, role, isAdmin, logout } = useAuth()
@@ -65,7 +66,7 @@ const counts = computed(() => {
 })
 
 onMounted(() => {
-  document.title = '配置后台 · 聊城东昌府区智慧城市平台'
+  document.title = `配置后台 · ${CITY_PKG.brand.title}`
   document.querySelector('.boot-screen')?.remove()
 })
 </script>
@@ -75,7 +76,7 @@ onMounted(() => {
 
   <div v-else class="admin">
     <header class="admin-top">
-      <h1>配置后台 <small>聊城 · 东昌府区智慧城市三维可视化平台</small></h1>
+      <h1>配置后台 <small>{{ CITY_PKG.brand.title }}</small></h1>
       <span class="grow" />
       <span v-if="MOCK" class="admin-mock">演示模式：配置存在本浏览器里，同一浏览器打开的大屏实时生效</span>
       <a class="adm-btn ghost" href="/" target="_blank" rel="noopener">打开大屏 ↗</a>

@@ -1,6 +1,6 @@
 <script setup>
 /**
- * 配置后台的二维底图：湖岸、古城、河道、路网、片区范围、地标点位。
+ * 配置后台的二维底图：区界、水面、岛屿、河道、路网、片区范围、地标点位（都来自城市包）。
  * 用 SVG 画，不依赖 WebGL / 高德，任何电脑都能打开。坐标系与三维场景一致（x 向东，z 向南，1 单位 = 50 米）。
  *
  *   滚轮缩放（以光标为中心）、拖拽平移；点一下（没拖动）= 选点
@@ -8,7 +8,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
-import { ANCIENT_RING, CANAL, LAKE_ISLETS, LAKE_RING, ROADS, TUHAI } from '@/data/city.js'
+import { BOUNDARY, ROADS, WATER } from '@/data/city.js'
 import { LANDMARK_LAYERS } from '@/data/siteConfig.js'
 import { sceneToLngLat } from '@/gis/projection.js'
 
@@ -31,10 +31,12 @@ const view = reactive({ x: -80, y: -110, w: 240, h: 170 })
 const unit = computed(() => view.w / px.value)
 
 const pts = (ring) => ring.map((p) => p.join(',')).join(' ')
-const lake = pts(LAKE_RING)
-const ancient = pts(ANCIENT_RING)
-const islets = LAKE_ISLETS.map(pts)
-const rivers = [pts(CANAL), pts(TUHAI)]
+const boundary = BOUNDARY.length ? pts(BOUNDARY) : null
+const lakes = WATER.areas.map((a) => pts(a.ring))
+// 护城河型岛屿（如古城）画成实心暖色块，普通小岛只画轮廓
+const moats = WATER.islands.filter((i) => i.outline === 'moat').map((i) => pts(i.ring))
+const islets = WATER.islands.filter((i) => i.outline !== 'moat').map((i) => pts(i.ring))
+const rivers = WATER.rivers.map((r) => ({ d: pts(r.pts), w: Math.max(1.2, r.width) }))
 const roads = ROADS.map((r) => ({ id: r.id, d: pts(r.pts), major: r.cls === 'ring' || r.cls === 'arterial' }))
 
 let ro = null
@@ -178,9 +180,10 @@ const readout = computed(() => {
         :stroke-width="(r.major ? 1.6 : 0.9) * unit"
       />
       <!-- 水系 -->
-      <polyline v-for="(r, i) in rivers" :key="'r' + i" :points="r" fill="none" stroke="#2ea7ff" stroke-opacity="0.8" :stroke-width="2.2 * unit" />
-      <polygon :points="lake" fill="#0b4a78" fill-opacity="0.75" stroke="#2ea7ff" :stroke-width="1 * unit" />
-      <polygon :points="ancient" fill="#3a2a12" fill-opacity="0.85" stroke="#ffb454" :stroke-width="1 * unit" />
+      <polygon v-if="boundary" :points="boundary" fill="none" stroke="#5fe0ff" stroke-opacity="0.35" stroke-dasharray="4 3" :stroke-width="1 * unit" />
+      <polyline v-for="(r, i) in rivers" :key="'r' + i" :points="r.d" fill="none" stroke="#2ea7ff" stroke-opacity="0.8" :stroke-width="r.w * unit" />
+      <polygon v-for="(p, i) in lakes" :key="'l' + i" :points="p" fill="#0b4a78" fill-opacity="0.75" stroke="#2ea7ff" :stroke-width="1 * unit" />
+      <polygon v-for="(p, i) in moats" :key="'m' + i" :points="p" fill="#3a2a12" fill-opacity="0.85" stroke="#ffb454" :stroke-width="1 * unit" />
       <polygon v-for="(p, i) in islets" :key="'i' + i" :points="p" fill="#123" stroke="#2ea7ff" stroke-opacity="0.4" :stroke-width="0.6 * unit" />
 
       <!-- 地标 -->

@@ -7,6 +7,9 @@ import { MOCK, useAuth } from '@/composables/useAuth.js'
 import { DEPT_MAP } from '@/data/org.js'
 import { useSiteConfig } from '@/composables/useSiteConfig.js'
 import { cardTone, formatCard } from '@/data/siteConfig.js'
+import { CITY_PKG } from '@/data/city.js'
+
+const BRAND = CITY_PKG.brand
 
 const { state } = useCityStore()
 const { status } = useDataStore()
@@ -88,8 +91,8 @@ const metrics = computed(() => {
 <template>
   <header class="topbar">
     <div class="brand">
-      <h1>聊城 · 东昌府区智慧城市三维可视化平台</h1>
-      <span class="sub">LIAOCHENG DONGCHANGFU DISTRICT · CITY DIGITAL TWIN</span>
+      <h1>{{ BRAND.title }}</h1>
+      <span class="sub">{{ BRAND.en }}</span>
     </div>
 
     <div class="top-metrics">
