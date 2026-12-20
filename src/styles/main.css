@@ -223,6 +223,38 @@ body {
   min-width: 300px;
   justify-content: flex-end;
 }
+.data-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--txt-dim);
+  border: 1px solid rgba(0, 229, 255, 0.22);
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.data-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #5fe8ff;
+}
+.data-badge.ok i {
+  background: #39f0c3;
+  box-shadow: 0 0 6px #39f0c3;
+}
+.data-badge.warn i {
+  background: #ffd35c;
+}
+.data-badge.bad {
+  color: #ff8fa3;
+  border-color: rgba(255, 92, 122, 0.5);
+}
+.data-badge.bad i {
+  background: #ff5c7a;
+}
 .clock {
   text-align: right;
   line-height: 1.25;

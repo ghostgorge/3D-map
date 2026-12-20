@@ -1,8 +1,20 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useCityStore } from '@/composables/useCityStore.js'
+import { useDataStore } from '@/composables/useDataStore.js'
 
 const { state } = useCityStore()
+const { status } = useDataStore()
+
+/* 数据源状态：让现场一眼看出当前是模拟数据、实时数据，还是后端掉线后的兜底数据 */
+const STATE_TEXT = { idle: '未启动', loading: '加载中', live: '实时', reconnecting: '重连中', offline: '离线' }
+const dataBadge = computed(() => {
+  const src = status.source.toUpperCase()
+  if (status.source === 'mock') return { text: 'MOCK · 模拟数据', cls: 'mock', title: '浏览器内模拟数据，未接入后端' }
+  if (status.fallback) return { text: `${src} · 离线 · 兜底数据`, cls: 'bad', title: status.error ?? '' }
+  const cls = status.state === 'live' ? 'ok' : 'warn'
+  return { text: `${src} · ${STATE_TEXT[status.state] ?? status.state}`, cls, title: status.error ?? '' }
+})
 
 const now = ref(new Date())
 let t = null
@@ -46,6 +58,9 @@ const metrics = computed(() => {
     </div>
 
     <div class="top-right">
+      <div class="data-badge" :class="dataBadge.cls" :title="dataBadge.title">
+        <i />{{ dataBadge.text }}
+      </div>
       <div class="clock">
         <div class="t">{{ time }}</div>
         <div class="d">{{ date }}</div>

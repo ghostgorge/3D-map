@@ -1,5 +1,8 @@
 import { computed, reactive, readonly } from 'vue'
 import { DISTRICTS, DISTRICT_MAP, LANDMARKS, LAYERS } from '@/data/city.js'
+import { useDataStore } from '@/composables/useDataStore.js'
+
+const dataStore = useDataStore()
 
 /**
  * 全局单例状态：层级导航 + 图层显隐 + 选中对象 + 实时指标。
@@ -22,17 +25,8 @@ const state = reactive({
   nightMode: true,
   clock: 0,
   fps: 60,
-  // 顶部实时指标（模拟数据流）
-  live: {
-    population: 128.4,
-    vehicles: 21860,
-    congestion: 1.42,
-    aqi: 56,
-    alarms: 7,
-    online: 98.6,
-    energy: 4.72,
-    visitors: 3.81,
-  },
+  // 顶部实时指标：直接引用数据层的 metrics，来源由 VITE_DATA_SOURCE 决定
+  live: dataStore.data.metrics,
 })
 
 function defaultOn(id) {
@@ -142,27 +136,9 @@ function districtDim(id) {
   return state.activeDistrict === id ? 1 : 0.22
 }
 
-/* ---------------- 模拟数据流 ---------------- */
-let timer = null
-function startFeed() {
-  if (timer) return
-  const rand = () => Math.random() - 0.5
-  timer = setInterval(() => {
-    const l = state.live
-    l.vehicles = Math.round(Math.max(8000, l.vehicles + rand() * 420))
-    l.congestion = +Math.max(1, Math.min(3.2, l.congestion + rand() * 0.09)).toFixed(2)
-    l.aqi = Math.round(Math.max(20, Math.min(140, l.aqi + rand() * 4)))
-    l.alarms = Math.max(0, Math.round(l.alarms + rand() * 1.2))
-    l.online = +Math.max(93, Math.min(99.9, l.online + rand() * 0.25)).toFixed(1)
-    l.energy = +Math.max(2, l.energy + rand() * 0.12).toFixed(2)
-    l.visitors = +Math.max(0.5, l.visitors + rand() * 0.08).toFixed(2)
-    l.population = +(l.population + rand() * 0.03).toFixed(2)
-  }, 1600)
-}
-function stopFeed() {
-  clearInterval(timer)
-  timer = null
-}
+/* ---------------- 数据流（见 useDataStore / src/data-source） ---------------- */
+const startFeed = () => dataStore.start()
+const stopFeed = () => dataStore.stop()
 
 export function useCityStore() {
   return {

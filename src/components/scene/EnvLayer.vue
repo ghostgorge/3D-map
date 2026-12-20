@@ -1,25 +1,29 @@
 <script setup>
 /**
  * 生态环境图层
- * 六个空气质量微站（颜色按 AQI 分级）+ 全域漂浮的大气粒子层。
+ * 空气质量微站（颜色按 AQI 分级）+ 全域漂浮的大气粒子层。
+ * 微站数据来自 useDataStore 的 env 集合，AQI 变化时原地换色。
  */
-import { onBeforeUnmount } from 'vue'
+import { onBeforeUnmount, watch } from 'vue'
 import { useLoop } from '@tresjs/core'
 import * as THREE from 'three'
 
-import { CITY, ENV_STATIONS, mulberry32 } from '@/data/city.js'
+import { CITY, mulberry32 } from '@/data/city.js'
+import { useDataStore } from '@/composables/useDataStore.js'
 import { createBeamMaterial, createPulseRingMaterial, ClockBus } from '@/three/shaders.js'
 import { registerPickable } from '@/composables/usePicking.js'
 
+const { revs, get, list } = useDataStore()
 const bus = new ClockBus()
 const root = new THREE.Group()
+const views = new Map() // id -> 可原地刷新的对象
 
 const aqiColor = (aqi) =>
   aqi <= 50 ? '#7dffb0' : aqi <= 100 ? '#ffd35c' : aqi <= 150 ? '#ff8a4c' : '#ff5c7a'
 const aqiLevel = (aqi) => (aqi <= 50 ? '优' : aqi <= 100 ? '良' : aqi <= 150 ? '轻度污染' : '中度污染')
 
 /* ---------- 微站 ---------- */
-ENV_STATIONS.forEach((s, i) => {
+list('env').forEach((s) => {
   const [x, z] = s.pos
   const color = aqiColor(s.aqi)
   const g = new THREE.Group()
@@ -65,10 +69,15 @@ ENV_STATIONS.forEach((s, i) => {
   g.add(hit)
 
   root.add(g)
+  views.set(s.id, { mats: [pole.material.emissive, bulb.material.color, beamMat.uniforms.uColor.value, ringMat.uniforms.uColor.value], color })
 
-  registerPickable(g, () => ({
+  registerPickable(g, () => describe(get('env', s.id) ?? s))
+})
+
+function describe(s) {
+  return {
     kind: 'env',
-    id: `env-${i}`,
+    id: s.id,
     name: s.name,
     sub: `AQI ${s.aqi} · ${aqiLevel(s.aqi)}`,
     pos: s.pos,
@@ -81,8 +90,22 @@ ENV_STATIONS.forEach((s, i) => {
       { label: 'PM2.5', value: `${s.pm25} μg/m³` },
       { label: '数据时延', value: '4.2 min' },
     ],
-  }))
-})
+  }
+}
+
+/** AQI 分级变化时换色（四处颜色：杆体自发光、指示球、光柱、脉冲环） */
+watch(
+  () => revs.env,
+  () => {
+    for (const s of list('env')) {
+      const v = views.get(s.id)
+      const color = v && aqiColor(s.aqi)
+      if (!v || color === v.color) continue
+      v.color = color
+      for (const c of v.mats) c.set(color)
+    }
+  },
+)
 
 /* ---------- 大气粒子层 ---------- */
 const P = 2600

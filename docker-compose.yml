@@ -1,0 +1,58 @@
+# 一键启动：数据库（PostGIS）+ 后端 + 前端
+#
+#   cp .env.example .env       # 至少填写 INGEST_TOKEN
+#   docker compose up -d --build
+#   打开 http://localhost:8080
+#
+# 国内网络构建很慢时，可在 .env 设置 NPM_REGISTRY，或给 Docker 配置镜像加速。
+
+services:
+  db:
+    image: postgis/postgis:16-3.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: city
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-city}
+      POSTGRES_DB: city
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U city -d city"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  server:
+    build:
+      context: .
+      dockerfile: deploy/server.Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://city:${DB_PASSWORD:-city}@db:5432/city
+      INGEST_TOKEN: ${INGEST_TOKEN:?请在 .env 中设置 INGEST_TOKEN}
+      SIMULATE: ${SIMULATE:-1}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+        VITE_DATA_SOURCE: ws
+        VITE_AMAP_KEY: ${VITE_AMAP_KEY:-}
+        VITE_AMAP_SECURITY_CODE: ${VITE_AMAP_SECURITY_CODE:-}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      server:
+        condition: service_healthy
+
+volumes:
+  pgdata:

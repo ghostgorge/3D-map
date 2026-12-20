@@ -1,0 +1,46 @@
+/**
+ * DataSource 工厂
+ *
+ * 所有业务数据（指标、站点读数、设备状态、事件）都经由一个 DataSource 获取。
+ * 三种实现接口相同，通过 VITE_DATA_SOURCE 切换：
+ *
+ *   mock  浏览器内模拟（默认，不需要后端）
+ *   rest  轮询后端 REST 快照
+ *   ws    REST 首屏 + WebSocket 实时推送（推荐的生产模式）
+ *
+ * 接口：
+ *   kind: string
+ *   load(): Promise<Snapshot>           首屏完整快照，失败时抛错
+ *   start({ onMessage, onStatus })      开始接收增量（见 src/data/protocol.js 的消息格式）
+ *   stop()
+ *
+ * 对接新的数据来源时，优先让它往后端的 ingest 接口推数据（见 docs/API.md）；
+ * 只有在必须由浏览器直连第三方时才新增一种 DataSource。
+ */
+import { createMockSource } from './mock.js'
+import { createRestSource } from './rest.js'
+import { createWsSource } from './ws.js'
+
+const env = import.meta.env
+
+export const DATA_CONFIG = {
+  source: (env.VITE_DATA_SOURCE || 'mock').toLowerCase(),
+  base: env.VITE_API_BASE || '',
+  pollMs: Number(env.VITE_POLL_MS) || 5000,
+  // 后端连不上时：seed = 用内置种子数据先画出来并标记离线；none = 保持空白
+  fallback: (env.VITE_DATA_FALLBACK || 'seed').toLowerCase(),
+}
+
+export function createDataSource(cfg = DATA_CONFIG) {
+  switch (cfg.source) {
+    case 'rest':
+      return createRestSource({ base: cfg.base, pollMs: cfg.pollMs })
+    case 'ws':
+      return createWsSource({ base: cfg.base })
+    case 'mock':
+      return createMockSource()
+    default:
+      console.warn(`[data] 未知的 VITE_DATA_SOURCE="${cfg.source}"，改用 mock`)
+      return createMockSource()
+  }
+}

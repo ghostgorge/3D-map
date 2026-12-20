@@ -6,11 +6,13 @@
  *   L3 单体 → 该对象的关键读数
  * 底部固定一条城市运行事件流。
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed } from 'vue'
 import { useCityStore } from '@/composables/useCityStore.js'
+import { useDataStore } from '@/composables/useDataStore.js'
 import { buildingTotal } from '@/data/city.js'
 
 const { state, activeDistrictObj } = useCityStore()
+const { data } = useDataStore()
 
 const total = buildingTotal()
 
@@ -23,7 +25,7 @@ const cityMetrics = computed(() => {
     { label: '今日综合能耗', value: l.energy, unit: '万 kWh', max: 8 },
     { label: '景区实时客流', value: l.visitors, unit: '万人次', max: 6 },
     { label: '空气质量指数', value: l.aqi, unit: 'AQI', max: 150 },
-    { label: '事件处置率', value: 94.6, unit: '%', max: 100 },
+    { label: '事件处置率', value: l.disposalRate, unit: '%', max: 100 },
   ]
 })
 
@@ -61,43 +63,19 @@ const donutSegs = computed(() => {
   })
 })
 
-/* ---------- 事件流 ---------- */
-const TEMPLATES = [
-  { lv: '', t: '东昌路与柳园路交叉口信号配时已自动优化' },
-  { lv: 'warn', t: '古城楼东大街人流密度达到黄色预警阈值' },
-  { lv: '', t: '光岳楼结构健康监测数据回传正常' },
-  { lv: 'bad', t: '兴华路 K3+200 监控点位离线，已派单核查' },
-  { lv: '', t: '东昌湖水质在线监测：溶解氧 7.8mg/L，达标' },
-  { lv: 'warn', t: '南部产业区 PM2.5 小时均值升至 62μg/m³' },
-  { lv: '', t: '万达广场地下车库空余车位 428 个' },
-  { lv: '', t: '聊城西站进站客流平稳，安检通道全开' },
-  { lv: 'warn', t: '东昌 220kV 变电站负荷率 82%，进入重载' },
-  { lv: '', t: '运河商务区 5G 基站扩容完成，接入 12 个小区' },
-  { lv: '', t: '市人民医院急救车 3 台在途，平均响应 7.4 分钟' },
-  { lv: 'bad', t: '二环东路发生轻微追尾，交警 6 分钟到场' },
-  { lv: '', t: '山陕会馆消防物联感知设备自检通过' },
-  { lv: '', t: '聊城大学片区供热管网压力正常' },
-]
-
-const feed = ref([])
-let fi = 0
-let timer = null
-
-function stamp() {
-  return new Date().toLocaleTimeString('zh-CN', { hour12: false })
-}
-function push() {
-  const t = TEMPLATES[fi % TEMPLATES.length]
-  fi++
-  feed.value.unshift({ id: fi, time: stamp(), lv: t.lv, text: t.t })
-  if (feed.value.length > 6) feed.value.pop()
-}
-
-onMounted(() => {
-  for (let i = 0; i < 5; i++) push()
-  timer = setInterval(push, 4200)
-})
-onUnmounted(() => clearInterval(timer))
+/* ---------- 事件流：数据层 events 集合的最近 6 条 ---------- */
+const LV = { info: '', warn: 'warn', bad: 'bad' }
+const feed = computed(() =>
+  data.events
+    .slice(-6)
+    .reverse()
+    .map((e) => ({
+      id: e.id,
+      time: new Date(e.time).toLocaleTimeString('zh-CN', { hour12: false }),
+      lv: LV[e.level] ?? '',
+      text: e.text,
+    })),
+)
 </script>
 
 <template>

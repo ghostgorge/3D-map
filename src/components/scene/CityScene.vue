@@ -32,9 +32,12 @@ import TrafficODLayer from './TrafficODLayer.vue'
 import EnergyHeatLayer from './EnergyHeatLayer.vue'
 
 import { useCityStore } from '@/composables/useCityStore.js'
+import { useDataStore } from '@/composables/useDataStore.js'
 import { useGisCity } from '@/gis/useGisCity.js'
 
 const { state } = useCityStore()
+// 业务数据图层以「成员版本号」为 key：只有点位增删时才整层重建，读数变化由图层原地刷新
+const { members } = useDataStore()
 const { initGis } = useGisCity()
 const ctx = useTresContext()
 
@@ -75,16 +78,16 @@ onMounted(() => {
   <BuildingLayer v-if="state.layers.buildings" />
   <TrafficLayer v-if="state.layers.traffic" />
   <LandmarkLayer />
-  <SecurityLayer v-if="state.layers.security" />
-  <EnergyLayer v-if="state.layers.energy" />
-  <EnvLayer v-if="state.layers.environment" />
+  <SecurityLayer v-if="state.layers.security" :key="'cam' + members.cameras" />
+  <EnergyLayer v-if="state.layers.energy" :key="'energy' + members.energy" />
+  <EnvLayer v-if="state.layers.environment" :key="'env' + members.env" />
   <NetworkLayer v-if="state.layers.network" />
 
   <!-- ============ 专题分析 ============ -->
   <UndergroundLayer v-if="state.layers.underground" />
   <EnergyHeatLayer v-if="state.layers.energyHeat" />
   <PopulationLayer v-if="state.layers.population" />
-  <TrafficODLayer v-if="state.layers.trafficOD" />
+  <TrafficODLayer v-if="state.layers.trafficOD" :key="'od' + members.od" />
 
   <!-- ============ 后期（自建管线，见组件内注释：修复黑闪） ============ -->
   <EffectsLayer :bloom-intensity="0.82" :luminance-threshold="0.3" />

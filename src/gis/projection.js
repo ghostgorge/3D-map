@@ -18,9 +18,12 @@ const DEG = Math.PI / 180
  * 必须与 src/data/geometry.js 生成时用的原点一致，否则 GIS 图层
  * 会和内置的水系/路网整体错位。
  */
+// import.meta.env 只在 Vite 里存在；本文件也会被 server/ 在 Node 下直接导入，
+// 那时退回进程环境变量。
+const ENV = import.meta.env ?? globalThis.process?.env ?? {}
 export const ORIGIN = {
-  lng: Number(import.meta.env.VITE_ORIGIN_LNG) || 115.969858,
-  lat: Number(import.meta.env.VITE_ORIGIN_LAT) || 36.444224,
+  lng: Number(ENV.VITE_ORIGIN_LNG) || 115.969858,
+  lat: Number(ENV.VITE_ORIGIN_LAT) || 36.444224,
 }
 
 /** 1 单位 = 50 米，与 data/city.js 保持一致 */

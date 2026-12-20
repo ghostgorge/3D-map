@@ -28,6 +28,31 @@ npm run dev
 > **没有配置 Key 也能跑。** GIS 图层会显示「未配置 Key · 用内置布局」，
 > 其余 13 个图层与全部交互完全正常。
 
+### 接入后端（可选）
+
+默认 `VITE_DATA_SOURCE=mock`，业务数据在浏览器里模拟，不需要后端。
+要演示「真实数据接入」或多块大屏共享同一份实时数据时：
+
+```bash
+# 终端 1：后端。不配数据库也能跑（内存仓库）
+cd server && npm install && cp .env.example .env && npm run dev
+
+# 终端 2：前端，切到 WebSocket 数据源
+VITE_DATA_SOURCE=ws npm run dev
+```
+
+顶栏右上角的标识显示当前数据源：`MOCK · 模拟数据` / `WS · 实时` / `WS · 离线 · 兜底数据`。
+
+一键部署（PostGIS + 后端 + nginx）：
+
+```bash
+cp .env.example .env    # 填写 INGEST_TOKEN
+docker compose up -d --build
+# 打开 http://localhost:8080
+```
+
+对接方式、字段说明和 curl 示例见 **[docs/API.md](docs/API.md)**。
+
 ---
 
 ## ⚠️ 关于高德凭据的安全提醒
@@ -41,7 +66,7 @@ npm run dev
 [官方说明](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)。
 
 当前仓库中的密钥曾在聊天中明文出现过，**建议先到控制台轮换一次**。
-`.env` 已加入 `.gitignore`，不会入库。
+`.env` 已加入 `.gitignore`，不会入库（此前仓库里缺少 `.gitignore` 文件，现已补上）。
 
 ---
 
@@ -511,7 +536,11 @@ OSM 的环首尾点重复，`[...RING, RING[0]]` 会造出零长度线段和退�
 请务必留意，避免把演示数据当成真实数据使用。
 
 **程序化生成的部分：** 建筑白模（13,037 栋，固定种子 `mulberry32`，形态每次刷新一致）、
-管线走向、人口网格、OD 流量、全部运行指标与事件流。片区人口/面积取自公开资料量级，不作统计口径引用。
+管线走向、人口网格。片区人口/面积取自公开资料量级，不作统计口径引用。
+
+**业务数据**（运行指标、能源站负荷、空气微站读数、监控点位在线状态、OD 流量、事件流）
+已经全部改为经 DataSource 获取（见下方「数据接入层」）。在 `mock` 模式和后端 `SIMULATE=1` 时，
+这些数据仍然是模拟的，顶栏的数据源标识会注明。
 
 **竖向夸张系数**（都是可读性需要，UI 里显示的始终是真实值）：
 
@@ -522,7 +551,26 @@ OSM 的环首尾点重复，`[...RING, RING[0]]` 会造出零长度线段和退�
 | `RADIUS_EXAGGERATION` | 4 | `data/city.js` | 同上，管径 |
 | 地标体量 | 约 4~6× | `three/geo.js` | 光岳楼四重檐、铁塔十三级等形制可辨，但非测绘级 |
 
-接入真实数据时，替换 `src/data/city.js` 的导出即可，场景层无需改动。
+### 数据接入层
+
+```
+ src/data/seed.js        种子数据（前端 mock、后端初始化共用这一份）
+ src/data/simulate.js    模拟器（前端 mock、后端 SIMULATE=1 共用）
+ src/data/protocol.js    消息协议：snapshot / metrics / upsert / remove
+ src/data-source/        mock · rest · ws 三种 DataSource，VITE_DATA_SOURCE 切换
+ src/composables/useDataStore.js   全局数据单例，图层与 HUD 都从这里读
+ server/                 Fastify + PostgreSQL/PostGIS，REST + WebSocket
+```
+
+- **地理骨架**（`geometry.js`、`city.js` 中的水系、路网、片区、建筑）不变化，仍由前端直接导入；
+  **业务数据**一律经过 DataSource。
+- 读数变化（负荷、AQI、在线状态）时，图层只原地修改颜色、高度和告警环，**不重建几何**；
+  只有点位增删时，`CityScene` 才通过 `:key` 重建对应图层。这样高频推送不会引入新的渲染问题。
+- 首屏数据在 `app.mount()` 之前加载完成，图层第一次构建时就是真实数据。
+- 控制台可以用 `__data.status`、`__data.revs`、`__data.members` 排查数据链路。
+
+后端测试：`cd server && npm test`（内存仓库）；
+设置 `TEST_DATABASE_URL` 后会对 PostgreSQL 再跑一遍。**测试会清空该库，请使用单独的测试库。**
 
 ---
 
@@ -532,14 +580,19 @@ OSM 的环首尾点重复，`[...RING, RING[0]]` 会造出零长度线段和退�
 src/
 ├── data/
 │   ├── geometry.js              # ⚠ GIS 推导的真实骨架：湖岸线/古城轮廓/河道/路网（勿手改）
-│   └── city.js                  # 片区、地标、建成区掩膜、建筑/管线/人口生成器
+│   ├── city.js                  # 片区、地标、建成区掩膜、建筑/管线/人口生成器
+│   ├── seed.js                  # 业务数据种子（前后端共用）
+│   ├── simulate.js              # 模拟数据流（前后端共用）
+│   └── protocol.js              # 数据消息协议（前后端共用）
+├── data-source/                 # mock / rest / ws 三种 DataSource
 ├── gis/
 │   ├── amap.js                  # 高德 JSAPI 加载 + DistrictSearch / PlaceSearch
 │   ├── projection.js            # GCJ-02 ⇄ 场景坐标、抽稀、多边形量算
 │   ├── voronoi.js               # 栅格化泰森多边形近似
 │   └── useGisCity.js            # GIS 状态单例（含降级逻辑）
 ├── composables/
-│   ├── useCityStore.js          # 层级 / 图层 / 选中 / 模拟数据流
+│   ├── useCityStore.js          # 层级 / 图层 / 选中
+│   ├── useDataStore.js          # 业务数据单例 + 数据源状态
 │   ├── usePicking.js            # 自建射线拾取（支持 InstancedMesh instanceId）
 │   └── useLabels.js             # 三维锚点 → 屏幕坐标投影
 ├── three/
@@ -549,6 +602,12 @@ src/
 │   ├── scene/                   # 相机、拾取、后期、16 个场景组件
 │   └── ui/                      # HUD
 └── styles/main.css
+server/                          # 数据接入后端，见 docs/API.md
+├── src/                         # app（路由）/ service（写入链路）/ repo（memory · postgres）/ hub（WebSocket）
+├── db/schema.sql                # PostGIS 表结构与视图
+└── test/
+deploy/                          # Dockerfile × 2 + nginx.conf
+docker-compose.yml
 ```
 
 ---

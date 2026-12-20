@@ -1,0 +1,25 @@
+{
+  "name": "liaocheng-3d-city-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "东昌府区三维平台 · 数据接入后端（Fastify + PostgreSQL/PostGIS）",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --env-file-if-exists=.env --watch src/index.js",
+    "db:reset": "node --env-file-if-exists=.env src/index.js --reset-db --exit",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.0",
+    "@fastify/websocket": "^11.0.0",
+    "fastify": "^5.0.0",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "ws": "^8.18.0"
+  }
+}
