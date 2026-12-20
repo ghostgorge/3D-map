@@ -616,6 +616,18 @@ OSM 的环首尾点重复，`[...RING, RING[0]]` 会造出零长度线段和退�
 只保存与出厂值不同的部分，任何一项都能恢复默认；修改实时推送到已打开的大屏，并记入审计日志。
 `city.js` 保留为默认值和兜底：数据库里没有配置、或配置接口不通时，大屏照常按它显示。规则见 [docs/API.md](docs/API.md) 第 8 节。
 
+### AI 城市助手
+
+底栏「✦ AI 助手」打开对话面板，用自然语言操作大屏和查数据：
+
+- 「去古城，只看文旅和事件处置」→ 镜头飞入片区、图层切换为只看这两项
+- 「南部制造区有没有超时告警，带我去看看」→ 查询告警，镜头飞到告警点并打开处置面板
+- 「生成一份全域运行简报」→ 按实时指标和告警写出简报，可一键复制
+
+用 Claude API 的 tool use 实现，四个工具：`fly_to`、`set_layers`、`query_alarms`、`generate_brief`。
+**API Key 只放在服务端**（`server/.env` 里的 `ANTHROPIC_API_KEY`），前端经本平台后端转发；每次提问记审计、按人限流。
+没有配置 Key（或前端 mock 模式）时为离线模式，只识别几类常用指令，演示和内网环境也能用。详见 [docs/API.md](docs/API.md) 第 9 节。
+
 后端测试：`cd server && npm test`（内存仓库）；
 设置 `TEST_DATABASE_URL` 后会对 PostgreSQL 再跑一遍。**测试会清空该库，请使用单独的测试库。**
 
@@ -634,9 +646,10 @@ src/
 │   ├── roles.js                 # 角色、权限、口令策略、演示账号（前后端共用）
 │   ├── siteConfig.js            # 配置后台：可配置字段、校验、默认值 + 覆盖项合并（前后端共用）
 │   ├── siteDefaults.js          # 从 city.js 取出的出厂默认值
+│   ├── assistant.js             # AI 助手：工具定义与执行、系统提示、离线指令解析（前后端共用）
 │   ├── simulate.js              # 模拟数据流（前后端共用）
 │   └── protocol.js              # 数据消息协议（前后端共用）
-├── data-source/                 # mock / rest / ws 三种 DataSource + 登录接口 authApi
+├── data-source/                 # mock / rest / ws 三种 DataSource + 登录、配置、助手接口
 ├── gis/
 │   ├── amap.js                  # 高德 JSAPI 加载 + DistrictSearch / PlaceSearch
 │   ├── projection.js            # GCJ-02 ⇄ 场景坐标、抽稀、多边形量算
@@ -648,6 +661,7 @@ src/
 │   ├── useSiteConfig.js         # 站点配置落地到 city.js 与 HUD，实时生效
 │   ├── useDataStore.js          # 业务数据单例 + 数据源状态
 │   ├── useIncidents.js          # 事件处置中心的界面状态
+│   ├── useAssistant.js          # AI 助手对话状态，把返回的动作落到大屏
 │   ├── usePicking.js            # 自建射线拾取（支持 InstancedMesh instanceId）
 │   └── useLabels.js             # 三维锚点 → 屏幕坐标投影
 ├── three/
@@ -663,7 +677,8 @@ server/                          # 数据接入后端，见 docs/API.md
 ├── src/                         # app（路由）/ service（写入链路）/ repo（memory · postgres）/ hub（WebSocket）
 │   ├── auth/                    # 登录、会话、限流、口令哈希、审计
 │   ├── amapProxy.js             # 高德安全密钥代理
-│   └── configRoutes.js          # 站点配置接口
+│   ├── configRoutes.js          # 站点配置接口
+│   └── assistant.js             # AI 助手：转发 Claude API、跑工具循环
 ├── db/schema.sql                # PostGIS 表结构与视图
 └── test/
 deploy/                          # Dockerfile × 2 + nginx.conf

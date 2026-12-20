@@ -6,7 +6,7 @@
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { labels } from '@/composables/useLabels.js'
-import { useCityStore } from '@/composables/useCityStore.js'
+import { landmarkEntity, useCityStore } from '@/composables/useCityStore.js'
 
 const { state, enterDistrict, selectEntity } = useCityStore()
 
@@ -65,21 +65,7 @@ function onStreet(l) {
 }
 
 function onLandmark(l) {
-  const lm = l.data
-  selectEntity({
-    kind: 'landmark',
-    id: lm.id,
-    name: lm.name,
-    en: lm.en,
-    sub: lm.tag,
-    tag: lm.tag,
-    desc: lm.desc,
-    metrics: lm.metrics,
-    district: lm.district,
-    pos: lm.pos,
-    height: (lm.modelH ?? lm.height * 4) / 3.4,
-    layer: lm.layer,
-  })
+  selectEntity(landmarkEntity(l.data))
 }
 </script>
 

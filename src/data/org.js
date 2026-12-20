@@ -20,6 +20,19 @@ export const DEPARTMENTS = [
 
 export const DEPT_MAP = Object.fromEntries(DEPARTMENTS.map((d) => [d.id, d]))
 
+/** 事件来源的中文名（处置面板、AI 助手共用） */
+export const SOURCE_NAMES = {
+  traffic: '交通',
+  tourism: '文旅',
+  security: '安防',
+  environment: '环境',
+  energy: '能源',
+  network: '网络',
+  medical: '医疗',
+  '12345': '12345 热线',
+  external: '外部系统',
+}
+
 /** 事件来源 → 默认派往部门（派单时预选，值班员可改） */
 export const DEFAULT_ROUTE = {
   traffic: 'traffic-police',

@@ -5,10 +5,12 @@
 import { useCityStore } from '@/composables/useCityStore.js'
 import { useGisCity } from '@/gis/useGisCity.js'
 import { useIncidents } from '@/composables/useIncidents.js'
+import { useAssistant } from '@/composables/useAssistant.js'
 
 const { state, breadcrumb, backToCity, back, viewWholeDistrict } = useCityStore()
 const { gis } = useGisCity()
 const { ui: inc, counts, openPanel, closePanel } = useIncidents()
+const { ui: ai, openPanel: openAi, closePanel: closeAi } = useAssistant()
 
 const LEVELS = [
   { id: 'city', label: 'L1 全域总览' },
@@ -45,6 +47,9 @@ function gotoLevel(id) {
     </div>
 
     <div class="bottom-tools">
+      <button class="tool-btn" :class="{ on: ai.open }" title="AI 城市助手" data-testid="assistant-toggle" @click="ai.open ? closeAi() : openAi()">
+        ✦ AI 助手
+      </button>
       <button
         class="tool-btn"
         :class="{ on: inc.open }"

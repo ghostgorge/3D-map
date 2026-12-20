@@ -45,6 +45,9 @@ services:
       TRUST_PROXY: "1"
       # 高德安全密钥只放在后端，前端经 /_AMapService 代理
       AMAP_SECURITY_CODE: ${AMAP_SECURITY_CODE:-}
+      # AI 城市助手（阶段 5）：不填为离线模式
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ASSISTANT_EFFORT: ${ASSISTANT_EFFORT:-low}
     depends_on:
       db:
         condition: service_healthy

@@ -21,6 +21,7 @@
  *   PUT / DELETE  /api/v1/config/:kind/:id 配置后台（管理员），见 configRoutes.js
  *   /api/v1/users, /api/v1/audit            管理员
  *   /_AMapService/*                          高德安全密钥代理（登录）
+ *   /api/v1/assistant/*                      AI 城市助手（登录），见 assistant.js
  */
 import { timingSafeEqual } from 'node:crypto'
 import Fastify from 'fastify'
@@ -35,6 +36,7 @@ import { createService } from './service.js'
 import { setupConfigRoutes } from './configRoutes.js'
 import { setupAuth } from './auth/index.js'
 import { setupAmapProxy } from './amapProxy.js'
+import { assistantMode, setupAssistantRoutes } from './assistant.js'
 
 const MAX_BATCH = 1000
 
@@ -102,6 +104,7 @@ export async function buildApp({ repo, config, logger = true }) {
     publicRead: !!config.publicRead,
     actionsRequireToken: !!config.actionsRequireToken,
     amapProxy: !!config.amapSecurityCode,
+    assistant: assistantMode(config),
     clients: hub.size,
     time: new Date().toISOString(),
   }))
@@ -265,6 +268,8 @@ export async function buildApp({ repo, config, logger = true }) {
   /* ---------- 高德代理 ---------- */
   await setupAmapProxy(app, { config, guard: requireUser })
   setupConfigRoutes(app, { repo, hub, guard: readGuard, admin: app.auth.requireRole('admin') })
+  // 助手会产生费用、要记到人：即使 PUBLIC_READ=1 也必须登录
+  setupAssistantRoutes(app, { repo, config, guard: requireUser })
 
   // 超时数会随时间变化：定时重算一次，有变化才广播
   let statsTimer = null

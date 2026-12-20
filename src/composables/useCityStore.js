@@ -192,4 +192,22 @@ export function useCityStore() {
   }
 }
 
+/** 地标 → 选中对象（点击标签、AI 助手 fly_to 共用） */
+export function landmarkEntity(lm) {
+  return {
+    kind: 'landmark',
+    id: lm.id,
+    name: lm.name,
+    en: lm.en,
+    sub: lm.tag,
+    tag: lm.tag,
+    desc: lm.desc,
+    metrics: lm.metrics,
+    district: lm.district,
+    pos: lm.pos,
+    height: (lm.modelH ?? lm.height * 4) / 3.4,
+    layer: lm.layer,
+  }
+}
+
 export const cityState = readonly(state)

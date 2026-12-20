@@ -400,7 +400,93 @@ mock 模式（不接后端）下，后台把配置存在浏览器 `localStorage`
 
 ---
 
-## 9. 实时推送 `WS /api/v1/stream`
+## 9. AI 城市助手
+
+大屏底栏「✦ AI 助手」打开对话面板。用自然语言操作大屏、查询告警、生成运行简报，例如
+「去古城，只看文旅和事件处置」「南部制造区有没有超时告警，带我去看看」「生成一份全域运行简报」。
+
+### 工作方式
+
+```
+浏览器 ──POST /assistant/chat──▶ 服务端 ──Claude API（tool use）──▶ Claude
+   ▲                              │  ◀── tool_use: query_alarms ──┘
+   │                              │  对着仓库实时数据执行，结果交回模型
+   │                              │  ◀── tool_use: fly_to / set_layers
+   │                              │  校验目标，生成「动作」
+   └──── { reply, actions } ◀─────┘  ◀── 最终回复
+浏览器执行动作：镜头飞行、图层开关（复用大屏已有的方法）
+```
+
+- **API Key 只在服务端**（`ANTHROPIC_API_KEY`），浏览器只和本平台后端通信。
+- 一句话一个 HTTP 请求，工具循环在服务端跑完（每句最多 6 轮工具调用）。
+- 对话历史存在服务端内存里，只追加不改写；一段对话最多 20 句，30 分钟无操作自动清除，服务重启后清空（前端会自动开新对话）。
+- 每次提问记审计（`assistant.chat`，含问题前 80 字、调用了哪些工具、token 用量），按用户限流（默认每分钟 12 次）。
+- 需要登录，任何角色都能用（助手只能看和操作大屏，不能派单、办结、改配置）。即使 `PUBLIC_READ=1` 也要登录 —— 调用有费用，要记到人。
+
+| 工具 | 在哪执行 | 作用 |
+| --- | --- | --- |
+| `fly_to` | 服务端校验，前端执行 | 镜头飞到地标 / 片区 / 告警点位，或回到全域。地标所在图层关着时自动打开 |
+| `set_layers` | 服务端校验，前端执行 | 打开、关闭、「只看」图层。底座图层不能关，管理员停用的图层不能开 |
+| `query_alarms` | 服务端 | 按范围（未办结 / 超时 / 全部）、等级、片区、来源查询告警 |
+| `generate_brief` | 服务端 | 取简报所需数据（核心指标、告警统计、需关注告警、片区概况），由模型写成简报 |
+
+工具定义和执行逻辑在 `src/data/assistant.js`（前后端共用）。地标、片区、图层目录取自配置后台合并后的结果，
+后台改了名称、新增了地标，下一句话就能用上。
+
+**离线模式**：没有配置 `ANTHROPIC_API_KEY` 时（或前端 mock 模式），助手用关键词解析处理几类常用指令
+（飞到某处、开关图层、查告警、生成简报），面板上标注「离线模式」。适合演示环境和无外网的内网部署。
+
+### 接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/assistant/status` | `{ enabled, mode: "claude" \| "offline" \| "off", model?, suggestions }` |
+| POST | `/assistant/chat` | 见下 |
+| DELETE | `/assistant/conversations/{id}` | 清空一段对话（「新对话」按钮） |
+
+```jsonc
+// POST /api/v1/assistant/chat
+{
+  "message": "去古城，只看文旅和事件处置",          // 1–500 字
+  "conversationId": "…",                            // 可选，沿用上一句返回的 id
+  "view": { "level": "city", "district": null, "selected": null, "layers": ["terrain", "traffic"] }  // 可选，当前画面
+}
+// → 200
+{
+  "conversationId": "…",
+  "mode": "claude",
+  "reply": "已进入中华水上古城，只显示文旅景区和事件处置。",
+  "actions": [
+    { "type": "fly_to", "target_type": "district", "id": "ancient", "name": "中华水上古城" },
+    { "type": "set_layers", "show": ["tourism", "incidents"], "hide": ["gis", "roads", "…"] }
+  ],
+  "tools": [{ "name": "fly_to", "ok": true }, { "name": "set_layers", "ok": true }],
+  "turnsLeft": 19
+}
+```
+
+`actions[].type`：`fly_to`（`target_type` = landmark / district / alarm / city）、`set_layers`、`brief`（回复是一份简报）。
+
+| 状态码 | `error` | 含义 |
+| --- | --- | --- |
+| 409 | `busy` / `conversation_full` | 上一句未完成 / 对话太长（前端自动开新对话重发） |
+| 429 | `rate_limited` | 超过每人每分钟次数 |
+| 502 | `upstream_auth` | 服务端 Key 无效 |
+| 502 | `upstream_rejected` / `upstream_error` | Claude API 拒绝或出错（该段对话被丢弃） |
+| 503 | `assistant_disabled` / `upstream_busy` | 未启用 / Claude API 限流 |
+| 504 | `upstream_unreachable` | 服务器连不上 Claude API（检查外网或代理） |
+
+上游错误不透传原文（里面可能有账号信息），详细原因看服务端日志。
+
+### 模型与费用
+
+默认模型 `claude-opus-5-5`，思考深度 `ASSISTANT_EFFORT=low`（大屏以短指令为主，响应快、费用低；需要更细致的简报可调到 `medium`）。
+请求开启了服务端兜底（`fallbacks: "default"`）：安全分类器误拒时，由 API 在同一次调用内换模型重试。
+费用主要取决于对话长度：每句都会带上这段对话的全部历史，所以一段对话限制在 20 句。
+
+---
+
+## 10. 实时推送 `WS /api/v1/stream`
 
 连上后服务端依次发送：
 
@@ -423,7 +509,7 @@ mock 模式（不接后端）下，后台把配置存在浏览器 `localStorage`
 
 ---
 
-## 10. 数据库
+## 11. 数据库
 
 表结构见 `server/db/schema.sql`，服务启动时自动建表（可重复执行）。数据库为空时自动写入种子数据。
 
@@ -444,7 +530,7 @@ mock 模式（不接后端）下，后台把配置存在浏览器 `localStorage`
 
 ---
 
-## 11. 服务端配置
+## 12. 服务端配置
 
 见 `server/.env.example`。
 
@@ -466,6 +552,11 @@ mock 模式（不接后端）下，后台把配置存在浏览器 `localStorage`
 | `COOKIE_SECURE` | `auto` | `auto` = HTTPS 访问时加 `Secure`；`1` 总是加；`0` 从不 |
 | `AUDIT_RETAIN_DAYS` | `180` | 审计日志保留天数 |
 | `AMAP_SECURITY_CODE` | 空 | 高德安全密钥，填写后启用 `/_AMapService` 代理，见第 7 节 |
+| `ANTHROPIC_API_KEY` | 空 | Claude API Key，AI 助手用；不填时助手为离线模式，见第 9 节 |
+| `ASSISTANT` | `1` | `0` = 关闭 AI 助手 |
+| `ASSISTANT_MODEL` | `claude-opus-5-5` | 助手使用的模型 |
+| `ASSISTANT_EFFORT` | `low` | 思考深度 `low` / `medium` / `high` |
+| `ASSISTANT_RATE_PER_MIN` | `12` | 每人每分钟最多提问次数 |
 | `STATS_INTERVAL_MS` | `30000` | 多久重算一次告警统计，`0` = 不定时重算 |
 | `HOST` / `PORT` | `127.0.0.1` / `3100` | 容器里 `HOST` 要设为 `0.0.0.0`（镜像里已设好） |
 

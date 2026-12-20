@@ -43,4 +43,15 @@ export const config = {
   /* ---------------- 高德安全密钥代理 ---------------- */
   // 填写后，前端不再持有安全密钥，改走 /_AMapService 代理，由服务端附加 jscode
   amapSecurityCode: env.AMAP_SECURITY_CODE || '',
+
+  /* ---------------- 阶段 5：AI 城市助手 ---------------- */
+  // 0 = 关闭助手。默认开启：有 ANTHROPIC_API_KEY 时走 Claude，没有时为离线（关键词）模式
+  assistant: env.ASSISTANT !== '0',
+  // Claude API Key，只在服务端使用，前端拿不到
+  anthropicApiKey: env.ANTHROPIC_API_KEY || '',
+  assistantModel: env.ASSISTANT_MODEL || 'claude-opus-5-5',
+  // 思考深度：low | medium | high。大屏问答以短指令为主，low 响应最快、费用最低
+  assistantEffort: env.ASSISTANT_EFFORT || 'low',
+  // 每个用户每分钟最多提问几次
+  assistantRatePerMin: Number(env.ASSISTANT_RATE_PER_MIN) || 12,
 }

@@ -11,7 +11,7 @@ import { computed, reactive, watch } from 'vue'
 import { useIncidents } from '@/composables/useIncidents.js'
 import { useDataStore } from '@/composables/useDataStore.js'
 import { ACTIONS, STATUSES, isOverdue } from '@/data/workflow.js'
-import { DEPARTMENTS, DEPT_MAP, defaultDept } from '@/data/org.js'
+import { DEPARTMENTS, DEPT_MAP, SOURCE_NAMES, defaultDept } from '@/data/org.js'
 import { ROLES } from '@/data/roles.js'
 
 const { ui, now, counts, list, selected, actions, actionHint, canWork, STATUS_META, closePanel, select, flyTo, backToList, act } = useIncidents()
@@ -23,17 +23,7 @@ const TABS = computed(() => [
   ...STATUSES.map((s) => ({ id: s, label: STATUS_META[s].label, n: counts.value[s] })),
 ])
 
-const SOURCE = {
-  traffic: '交通',
-  tourism: '文旅',
-  security: '安防',
-  environment: '环境',
-  energy: '能源',
-  network: '网络',
-  medical: '医疗',
-  '12345': '12345 热线',
-  external: '外部系统',
-}
+const SOURCE = SOURCE_NAMES
 const ACTION_LABEL = { report: '上报', sync: '外部同步', ...Object.fromEntries(Object.entries(ACTIONS).map(([k, a]) => [k, a.label])) }
 
 const fmtTime = (iso) =>

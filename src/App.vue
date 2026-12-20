@@ -14,13 +14,16 @@ import HoverTip from '@/components/ui/HoverTip.vue'
 import SceneLabels from '@/components/ui/SceneLabels.vue'
 import DiagPanel from '@/components/ui/DiagPanel.vue'
 import TunePanel from '@/components/ui/TunePanel.vue'
+import AssistantPanel from '@/components/ui/AssistantPanel.vue'
 import { useCityStore } from '@/composables/useCityStore.js'
 import { useViewportGuard } from '@/composables/useViewportGuard.js'
 import { useDiagnostics } from '@/composables/useDiagnostics.js'
 import { useIncidents } from '@/composables/useIncidents.js'
+import { useAssistant } from '@/composables/useAssistant.js'
 
 const { state, startFeed, stopFeed } = useCityStore()
 const { ui: incidentUi } = useIncidents()
+const { ui: assistantUi } = useAssistant()
 
 // 必须在 TresCanvas 外部运行：画布尺寸锁死在 0 时，
 // TresCanvas 连插槽都不会挂载，场景内部的补救代码根本没机会执行。
@@ -113,6 +116,7 @@ const gl = {
       <RightPanel v-else class="side side-right" />
       <BottomBar />
       <DetailCard />
+      <AssistantPanel v-if="assistantUi.open" />
     </div>
 
     <SceneLabels />
